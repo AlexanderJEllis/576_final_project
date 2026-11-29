@@ -4,6 +4,7 @@
 #SBATCH -J bindtrack
 #SBATCH -p gpu
 #SBATCH --gres=gpu:1
+#SBATCH --constraint=A4500  # the Titan nodes (voltml1) are too old for this torch build
 #SBATCH -c 8
 #SBATCH --mem=64G
 #SBATCH -t 2-00:00:00
@@ -27,3 +28,4 @@ $PY -m bindtrack.train --config "$CONFIG"
 RUN_DIR=$($PY -c "from bindtrack.config import load_config; print(load_config('$CONFIG')['train']['run_dir'])")
 $PY -m bindtrack.evaluate --run "$RUN_DIR"
 $PY -m bindtrack.evaluate --run "$RUN_DIR" --protein-control shuffle
+$PY -m bindtrack.evaluate --run "$RUN_DIR" --protein-control nearest

@@ -1,0 +1,45 @@
+# v2: every K562 TF ChIP-seq experiment that passes the quality filters in
+# scripts/encode_select.py (--mode all). v1 TFs keep their experiment and split;
+# see metadata/encode_selection_v2.tsv. The model block is the best v1 sweep
+# configuration.
+
+data:
+  manifest: metadata/manifest_v2.tsv
+  fasta: data/encode/reference/GRCh38_no_alt.fa
+  genome_dir: data/genome_grch38
+  prepared_dir: data/prepared_k562_v2
+  embedding_dir: data/embeddings
+  in_window: 2114
+  out_window: 1000
+  max_jitter: 128
+  summits: true
+  use_controls: true
+  exclusion_lists: [data/encode/reference/blacklist.bed.gz]
+  background_negatives: data/encode/gc_negatives_v2.bed
+  background_negatives_per_experiment: 20000
+  other_tf_negatives: 10000
+  signal_dtype: uint16
+  validation_chroms: [chr8, chr10]
+  test_chroms: [chr1, chr3, chr6]
+
+model:
+  n_filters: 64
+  n_layers: 8
+  fusion: crossattn
+  fusion_after: [3, 7]
+  d_model: 128
+  n_heads: 4
+
+train:
+  run_dir: runs/k562_v2_crossattn
+  batch_size: 64
+  lr: 0.001
+  max_epochs: 40
+  early_stopping: 8
+  negative_ratio: 0.333
+  peaks_per_experiment_per_epoch: 4000
+  count_loss_weight: auto
+  dtype: bfloat16
+  device: cuda
+  num_workers: 8
+  max_valid_examples_per_experiment: 1000

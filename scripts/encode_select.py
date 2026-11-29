@@ -1,6 +1,11 @@
 """Select ENCODE K562 TF ChIP-seq experiments and resolve their files.
 
-    python scripts/encode_select.py --out metadata/encode_selection.tsv
+    python scripts/encode_select.py --out metadata/encode_selection.tsv          # v1
+    python scripts/encode_select.py --mode all --keep metadata/encode_selection.tsv \
+        --out metadata/encode_selection_v2.tsv                                    # v2
+
+--mode plan (v1) keeps the hand-picked TFs in TF_PLAN. --mode all (v2) keeps
+every TF that passes the quality filters below; see select_all().
 
 Which experiments are eligible:
   - Homo sapiens, K562, GRCh38, released TF ChIP-seq
@@ -20,11 +25,18 @@ the DBD family and the train/heldout split.
 """
 
 import argparse
+import collections
 import csv
+import gzip
+import hashlib
 import json
+import os
 import sys
 import time
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(__file__))
+from encode_download import download  # noqa: E402
 
 ENCODE = "https://www.encodeproject.org"
 
@@ -92,13 +104,170 @@ def pick_peaks(files):
 	return cands[0] if cands else None
 
 
+# --- v2: every TF that passes quality filters ------------------------------
+
+# ENCODE audit WARNINGs that disqualify an experiment in --mode all, on top of
+# any ERROR or NOT_COMPLIANT audit: borderline concordance means the replicates
+# disagree. "low read depth" (< 20M usable fragments, the ENCODE4 standard) is
+# allowed, because it removes most ENCODE2-era K562 data (GATA1, SPI1, REST,
+# MYC, JUND, ...) whose peaks are reproducible; MIN_PEAKS still applies, and
+# the `warnings` column records it so it can be filtered later.
+EXCLUDE_WARNINGS = {"borderline replicate concordance"}
+MIN_REPLICATES = 2
+MIN_PEAKS = 2000
+# New TFs from these DBD families are all held out (zero-shot families);
+# the v1 RFX hold-out continues.
+HELDOUT_FAMILIES = ("RFX", "Forkhead", "IRF")
+HELDOUT_FRACTION = 0.2
+MAIN = set(["chr{}".format(i) for i in range(1, 23)] + ["chrX"])
+
+
+def count_peaks(path):
+	with gzip.open(path, "rt") as f:
+		return sum(1 for line in f if line.split("\t", 1)[0] in MAIN)
+
+
+def new_split(tf, family):
+	if any(f in family for f in HELDOUT_FAMILIES):
+		return "heldout"
+	h = int(hashlib.md5(tf.encode()).hexdigest(), 16) % 1000
+	return "heldout" if h < HELDOUT_FRACTION * 1000 else "train"
+
+
+def select_all(args, lambert):
+	"""All K562 TF ChIP-seq experiments that pass these filters:
+
+	  - released, GRCh38, no ERROR / NOT_COMPLIANT audits and none of
+	    EXCLUDE_WARNINGS
+	  - a single target gene that humantfs classifies as a TF (matched by
+	    Entrez ID, falling back to the symbol)
+	  - >= MIN_REPLICATES biological replicates with filtered BAMs, a control
+	    with filtered BAMs, and >= MIN_PEAKS IDR thresholded peaks
+	  - antibody against the endogenous protein, or a tagged construct
+	    (eGFP/FLAG knock-in or transgene; the TF's own sequence is unchanged,
+	    so the canonical UniProt sequence is used). The `construct` column
+	    records which.
+
+	One experiment per TF: the --keep (v1) experiment if it still passes,
+	otherwise endogenous before tagged, then the most peaks. TFs in --keep keep
+	their split; new TFs get new_split().
+	"""
+	keep = {r["tf"]: r for r in csv.DictReader(open(args.keep), delimiter="\t")} \
+		if args.keep else {}
+	by_entrez = {r["EntrezGene ID"]: r for r in lambert.values()}
+	exps = search(type="Experiment", assay_title="TF ChIP-seq",
+		**{"replicates.library.biosample.donor.organism.scientific_name": "Homo sapiens",
+		"biosample_ontology.term_name": "K562"}, status="released",
+		assembly="GRCh38", field=["accession", "target.genes.symbol",
+		"target.genes.geneid", "audit",
+		"replicates.library.biosample.genetic_modifications.@id",
+		"possible_controls.accession", "date_released"])
+
+	reasons = collections.Counter()
+	cands = collections.defaultdict(list)
+	for e in exps:
+		a = e.get("audit", {})
+		if a.get("ERROR") or a.get("NOT_COMPLIANT"):
+			reasons["error/not compliant audit"] += 1
+			continue
+		bad = {w["category"] for w in a.get("WARNING", [])} & EXCLUDE_WARNINGS
+		if bad:
+			reasons["warning: " + ",".join(sorted(bad))] += 1
+			continue
+		genes = e.get("target", {}).get("genes", [])
+		if len(genes) != 1:
+			reasons["not a single gene"] += 1
+			continue
+		lam = by_entrez.get(str(genes[0].get("geneid"))) or \
+			lambert.get(genes[0]["symbol"])
+		if lam is None or lam["Is TF?"] != "Yes":
+			reasons["not a TF (humantfs)"] += 1
+			continue
+		tagged = any("genetic_modifications" in r.get("library", {}).get(
+			"biosample", {}) for r in e.get("replicates", []))
+		e["_warnings"] = ",".join(sorted({w["category"] for w in
+			a.get("WARNING", [])} & {"low read depth", "control low read depth"}))
+		cands[lam["HGNC symbol"]].append((e, lam, "tagged" if tagged else
+			"endogenous"))
+	print("audit/target filters:", dict(reasons), file=sys.stderr)
+	print(len(cands), "TFs with candidate experiments", file=sys.stderr, flush=True)
+
+	peak_dir = os.path.join(args.root, "peaks")
+	rows, dropped = [], collections.Counter()
+	for tf in sorted(cands):
+		opts = sorted(cands[tf], key=lambda x: (x[0]["accession"] !=
+			keep.get(tf, {}).get("name"), x[2] != "endogenous"))
+		best = None
+		for e, lam, construct in opts:
+			files = files_of(e["accession"])
+			peaks, bams = pick_peaks(files), pick_bams(files)
+			if peaks is None or len(bams) < MIN_REPLICATES:
+				dropped["peaks/replicates missing"] += 1
+				continue
+			ctls = [c["accession"] for c in e.get("possible_controls", [])]
+			ctl_bams = []
+			for c in ctls:
+				ctl_bams += pick_bams(files_of(c))
+			if not ctl_bams:
+				dropped["no control BAMs"] += 1
+				continue
+			path = download(peaks["accession"], os.path.join(peak_dir,
+				e["accession"] + ".narrowPeak.gz"))
+			n = count_peaks(path)
+			if n < MIN_PEAKS:
+				dropped["< {} peaks".format(MIN_PEAKS)] += 1
+				continue
+			fam = keep[tf]["family"] if tf in keep else lam["DBD"]
+			row = {"name": e["accession"], "tf": tf, "family": fam,
+				"split": keep[tf]["split"] if tf in keep else new_split(tf, fam),
+				"dbd": lam["DBD"], "ensembl": lam["Ensembl ID"],
+				"construct": construct, "n_peaks": n, "warnings": e["_warnings"],
+				"controls": ",".join(ctls),
+				"peaks": peaks["accession"],
+				"bams": ",".join(f["accession"] for f in bams),
+				"control_bams": ",".join(f["accession"] for f in ctl_bams),
+				"bam_gb": round(sum(f["file_size"] for f in bams) / 1e9, 2),
+				"control_bam_gb": round(sum(f["file_size"] for f in ctl_bams) / 1e9, 2)}
+			# endogenous before tagged, full depth before low depth, then most peaks
+			rank = lambda r: (r["construct"], r["warnings"] != "", -r["n_peaks"])
+			if best is None or rank(row) < rank(best):
+				best = row
+			if e["accession"] == keep.get(tf, {}).get("name"):
+				break  # the v1 experiment still passes: keep it
+		if best is None:
+			print("no passing experiment for", tf, file=sys.stderr)
+			continue
+		rows.append(best)
+		print(tf, best["name"], best["construct"], best["n_peaks"], best["split"],
+			flush=True)
+	print("dropped experiments:", dict(dropped), file=sys.stderr)
+	lost = sorted(set(keep) - {r["tf"] for r in rows})
+	if lost:
+		print("v1 TFs that no longer pass:", lost, file=sys.stderr)
+	return sorted(rows, key=lambda r: (r["family"], r["tf"]))
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__,
 		formatter_class=argparse.RawDescriptionHelpFormatter)
 	p.add_argument("--out", required=True)
+	p.add_argument("--mode", choices=["plan", "all"], default="plan")
+	p.add_argument("--keep", help="--mode all: earlier selection whose TFs keep "
+		"their experiment (if it still passes) and split")
+	p.add_argument("--root", default="data/encode", help="peaks are saved here")
 	p.add_argument("--humantfs", default="data/encode/humantfs_v1.01.csv",
 		help="humantfs.ccbr.utoronto.ca/download/v_1.01/DatabaseExtract_v_1.01.csv")
 	args = p.parse_args()
+
+	if args.mode == "all":
+		lambert = {r["HGNC symbol"]: r for r in csv.DictReader(open(args.humantfs))}
+		rows = select_all(args, lambert)
+		with open(args.out, "w", newline="") as f:
+			w = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter="\t")
+			w.writeheader()
+			w.writerows(rows)
+		print("wrote", len(rows), "experiments to", args.out)
+		return
 
 	plan = {}
 	for fam, tfs in TF_PLAN.items():

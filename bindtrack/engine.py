@@ -60,7 +60,8 @@ def evaluate(model, bank, loader, device, dtype, count_loss_weight,
 	"""
 	model.eval()
 	rec = {k: [] for k in ["exp", "label", "pred_logcount", "true_count",
-		"profile_pearson", "profile_jsd", "profile_mnll"]}
+		"profile_pearson", "profile_pearson_smooth", "profile_jsd",
+		"profile_mnll"]}
 	tot_prof, tot_count, n_peak_batches, n_batches = 0.0, 0.0, 0, 0
 
 	for batch in loader:
@@ -80,14 +81,21 @@ def evaluate(model, bank, loader, device, dtype, count_loss_weight,
 
 		peak = labels == 1
 		pp = numpy.full(len(labels), numpy.nan)
-		pj, pm = pp.copy(), pp.copy()
+		pj, pm, ps = pp.copy(), pp.copy(), pp.copy()
 		if peak.any():
 			m = calculate_performance_measures(logits[peak].cpu(), y[peak].cpu(),
 				logcounts[peak].cpu(), measures=["profile_pearson",
 				"profile_jsd", "profile_mnll"])
+			# Also with the observed profile smoothed (Gaussian, sigma 7, width
+			# 81; bpnet-lite's smooth_true option). Raw per-base counts are
+			# sparse, so this is closer to the numbers BPNet papers report.
+			sm = calculate_performance_measures(logits[peak].cpu(), y[peak].cpu(),
+				logcounts[peak].cpu(), kernel_sigma=7, kernel_width=81,
+				smooth_true=True, measures=["profile_pearson"])
 			# (n, strands) -> mean over strands
 			pk = peak.cpu().numpy()
 			pp[pk] = m["profile_pearson"].nanmean(1).numpy()
+			ps[pk] = sm["profile_pearson"].nanmean(1).numpy()
 			pj[pk] = m["profile_jsd"].nanmean(1).numpy()
 			pm[pk] = m["profile_mnll"].nanmean(1).numpy()
 
@@ -96,6 +104,7 @@ def evaluate(model, bank, loader, device, dtype, count_loss_weight,
 		rec["pred_logcount"].append(logcounts[:, 0].cpu().numpy())
 		rec["true_count"].append(y.sum(dim=(1, 2)).cpu().numpy())
 		rec["profile_pearson"].append(pp)
+		rec["profile_pearson_smooth"].append(ps)
 		rec["profile_jsd"].append(pj)
 		rec["profile_mnll"].append(pm)
 
@@ -117,10 +126,17 @@ def summarize(rec, mask=None):
 		"n": int(len(rec["label"])), "n_peaks": int(peak.sum()),
 		"profile_pearson": float(numpy.nanmean(rec["profile_pearson"][peak]))
 			if peak.any() else float("nan"),
+		"profile_pearson_smooth": float(numpy.nanmean(
+			rec["profile_pearson_smooth"][peak])) if peak.any() else float("nan"),
 		"profile_jsd": float(numpy.nanmean(rec["profile_jsd"][peak]))
 			if peak.any() else float("nan"),
+		# Over peaks and negatives (bpnet-lite's convention); this rewards
+		# separating peaks from background.
 		"count_pearson": float(pearson_corr(pred, true)[0]) if len(peak) > 2
 			else float("nan"),
+		# Over peaks only: how well peak strength is ranked.
+		"count_pearson_peaks": float(pearson_corr(pred[:, peak],
+			true[:, peak])[0]) if peak.sum() > 2 else float("nan"),
 		"count_spearman": float(spearman_corr(pred, true)[0]) if len(peak) > 2
 			else float("nan"),
 		"peak_auprc": average_precision(rec["pred_logcount"], peak.astype(float)),

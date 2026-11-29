@@ -1,8 +1,11 @@
 #!/bin/bash
-# Download ESM-DBP and embed every protein in metadata/proteins.fa.
+# Download ESM-DBP and embed every protein in metadata/proteins.fa (or the FASTA given
+# as the first argument;
+# proteins that already have an embedding are skipped).
 #SBATCH -J embed
 #SBATCH -p gpu
 #SBATCH --gres=gpu:1
+#SBATCH --constraint=A4500  # the Titan nodes (voltml1) are too old for this torch build
 #SBATCH -c 4
 #SBATCH --mem=32G
 #SBATCH -t 2:00:00
@@ -15,5 +18,5 @@ if [ ! -s data/esm_dbp/ESM-DBP.model ]; then
     https://huggingface.co/zengwenwu/ESM-DBP/resolve/main/ESM-DBP.model
   mv data/esm_dbp/ESM-DBP.model.part data/esm_dbp/ESM-DBP.model
 fi
-.venv/bin/python -m bindtrack.embed --fasta metadata/proteins.fa \
+.venv/bin/python -m bindtrack.embed --fasta "${1:-metadata/proteins.fa}" \
   --out-dir data/embeddings --checkpoint data/esm_dbp/ESM-DBP.model
