@@ -101,6 +101,9 @@ gitignored and can be rebuilt with these scripts; `metadata/` is tracked.
 
 Run all of this as Slurm jobs, not on the head nodes.
 
+Current results, running jobs, next steps and the data on hand are tracked in
+[docs/experiment_status.md](docs/experiment_status.md).
+
 ### Design notes
 
 - **Negatives.** Each experiment's negatives include GC-matched background
