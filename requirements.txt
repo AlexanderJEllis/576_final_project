@@ -1,0 +1,10 @@
+# Versions the code was written and tested against (Python 3.11).
+bpnet-lite==1.1.0
+tangermeme==1.6.0
+torch==2.15.0
+fair-esm==2.0.0
+pyfaidx
+pyBigWig
+pandas
+pyyaml
+pytest

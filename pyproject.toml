@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bindtrack"
+version = "0.1.0"
+description = "Protein-conditioned BPNet for predicting ChIP-seq profiles"
+requires-python = ">=3.10"
+dependencies = ["bpnet-lite==1.1.0", "tangermeme", "torch", "fair-esm", "pyfaidx", "pyBigWig", "pandas", "pyyaml"]
+
+[tool.setuptools]
+packages = ["bindtrack"]

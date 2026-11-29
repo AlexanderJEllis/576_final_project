@@ -1,0 +1,46 @@
+# Template config for a real run. Every key and its default lives in
+# bindtrack/config.py; anything left out here takes the default.
+
+data:
+  manifest: data/manifest.tsv          # one row per ChIP-seq experiment (see bindtrack/prepare.py)
+  fasta: data/GRCh38_no_alt_analysis_set_GCA_000001405.15.fasta
+  genome_dir: data/genome              # uint8 genome codes, built by prepare on first run
+  prepared_dir: data/prepared          # per-experiment loci/signal/control arrays
+  embedding_dir: data/embeddings       # <protein>.pt from bindtrack.embed
+  in_window: 2114
+  out_window: 1000
+  max_jitter: 128
+  summits: true                        # centre peaks on the narrowPeak summit (col 10)
+  use_controls: true                   # needs control_plus/control_minus in the manifest
+  exclusion_lists: [data/ENCFF356LFX_blacklist.bed]
+  background_negatives: data/gc_negatives.bed   # e.g. from `bpnet negatives`
+  other_tf_negatives: 10000            # other TFs' peaks used as negatives, per experiment
+  max_peaks_per_experiment: null
+  # Chromosome split; training_chroms defaults to autosomes + chrX minus these.
+  validation_chroms: [chr8, chr10]
+  test_chroms: [chr1, chr3, chr6]
+
+model:
+  n_filters: 64
+  n_layers: 8
+  fusion: crossattn                    # crossattn | film | none (protein-agnostic ablation)
+  fusion_after: null                   # dilated layers to fuse after; null = last layer
+  d_model: 128
+  n_heads: 4
+  attn_dropout: 0.0
+  ffn_mult: 2
+  warm_start_bpnet: null               # optional: path to a torch.save'd bpnet-lite BPNet
+
+train:
+  run_dir: runs/crossattn_v1
+  batch_size: 64
+  lr: 0.001
+  max_epochs: 50
+  early_stopping: 10
+  negative_ratio: 0.333
+  peaks_per_experiment_per_epoch: 20000  # stops TFs with many peaks from dominating
+  count_loss_weight: auto              # bpnet-lite default: mean per-strand peak count
+  dtype: bfloat16                      # autocast dtype for the model; losses stay in float32
+  device: cuda
+  num_workers: 6
+  max_valid_examples_per_experiment: 2000
