@@ -5,7 +5,7 @@
     python scripts/encode_download.py metadata/encode_selection.tsv --task 7
 
 Tasks (an array job runs them as indices 0..N-1; see scripts/encode_download.sbatch):
-  reference    GRCh38 no-alt analysis set FASTA (ENCFF643CGH) with .fai and
+  reference    GRCh38 no-alt analysis set FASTA (NCBI) with .fai and
                chrom sizes, plus the ENCODE blacklist (ENCFF356LFX)
   <index>      one experiment (IDR peaks + replicate BAMs) or one unique control
                set (control BAMs). The BAMs are md5-checked, merged into
@@ -32,7 +32,12 @@ import time
 import urllib.request
 
 ENCODE = "https://www.encodeproject.org"
-FASTA = "ENCFF643CGH"
+# The GRCh38 no-alt analysis set that ENCODE aligns to, from NCBI (ENCODE's
+# portal only offers it inside a BWA index tarball).
+FASTA_URL = ("https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/"
+	"GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/"
+	"GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.gz")
+FASTA_MD5 = "a08035b6a6e31780e96a34008ff21bd6"
 BLACKLIST = "ENCFF356LFX"
 MAIN_CHROMS = ["chr{}".format(i) for i in range(1, 23)] + ["chrX", "chrY"]
 
@@ -68,6 +73,33 @@ def md5(path):
 	return h.hexdigest()
 
 
+def curl(url, dest, check=True, attempts=10):
+	"""curl with resume: connection resets mid-transfer (common on large files)
+	continue from where they stopped instead of failing the task."""
+	for i in range(attempts):
+		r = subprocess.run(["curl", "-sSfL", "--retry", "5", "--retry-all-errors",
+			"--retry-delay", "10", "-C", "-", "-o", dest, url])
+		if r.returncode == 0:
+			return True
+		print("curl exit", r.returncode, "for", url, "- resuming", file=sys.stderr,
+			flush=True)
+		time.sleep(20)
+	if check:
+		raise RuntimeError("curl failed for " + url)
+	return False
+
+
+def fetch_url(url, dest, expected_md5):
+	if os.path.exists(dest) and md5(dest) == expected_md5:
+		return dest
+	os.makedirs(os.path.dirname(dest), exist_ok=True)
+	curl(url, dest + ".part")
+	if md5(dest + ".part") != expected_md5:
+		raise RuntimeError("md5 mismatch for " + url)
+	os.replace(dest + ".part", dest)
+	return dest
+
+
 def download(acc, dest):
 	"""Download an ENCODE file to dest, verifying its md5; skip if already valid."""
 	m = meta(acc)
@@ -76,8 +108,9 @@ def download(acc, dest):
 	os.makedirs(os.path.dirname(dest), exist_ok=True)
 	url = ENCODE + m["href"]
 	for i in range(5):
-		subprocess.run(["curl", "-sSfL", "--retry", "5", "--retry-delay", "10",
-			"-o", dest + ".part", url], check=False)
+		if os.path.exists(dest + ".part"):
+			os.remove(dest + ".part")
+		curl(url, dest + ".part", check=False)
 		if os.path.exists(dest + ".part") and md5(dest + ".part") == m["md5sum"]:
 			os.replace(dest + ".part", dest)
 			print("downloaded", acc, round(os.path.getsize(dest) / 1e9, 2), "GB",
@@ -93,7 +126,8 @@ def reference(root):
 	ref = os.path.join(root, "reference")
 	fa = os.path.join(ref, "GRCh38_no_alt.fa")
 	if not os.path.exists(fa + ".fai"):
-		gz = download(FASTA, os.path.join(ref, FASTA + ".fasta.gz"))
+		gz = fetch_url(FASTA_URL, os.path.join(ref, "GRCh38_no_alt.fna.gz"),
+			FASTA_MD5)
 		with gzip.open(gz, "rb") as fin, open(fa + ".part", "wb") as fout:
 			shutil.copyfileobj(fin, fout, 1 << 24)
 		os.replace(fa + ".part", fa)
