@@ -16,6 +16,7 @@ cd "${SLURM_SUBMIT_DIR}"
 export TMPDIR=$(mktemp -d /dev/shm/bindtrack.XXXXXX)
 trap 'rm -rf "$TMPDIR"' EXIT
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
+export PYTHONUNBUFFERED=1  # epoch lines reach the Slurm log as they happen
 PY=.venv/bin/python
 
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
