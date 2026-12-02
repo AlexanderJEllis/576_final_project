@@ -11,6 +11,11 @@ DEFAULTS = {
 		"genome_dir": None,
 		"prepared_dir": None,
 		"embedding_dir": None,
+		# "dbd": keep only annotated DNA-binding-domain residues (+/- dbd_flank)
+		# of each protein; proteins without an annotated DBD stay whole.
+		"protein_region": "full",
+		"dbd_table": "metadata/protein_dbd.tsv",
+		"dbd_flank": 20,
 		"in_window": 2114,
 		"out_window": 1000,
 		"max_jitter": 128,
@@ -36,6 +41,7 @@ DEFAULTS = {
 		"attn_dropout": 0.0,
 		"ffn_mult": 2,
 		"film_hidden": 256,
+		"query_pool": 1,
 		"warm_start_bpnet": None,
 	},
 	"train": {
@@ -55,6 +61,7 @@ DEFAULTS = {
 		"num_workers": 4,
 		"max_valid_examples_per_experiment": 2000,
 		"protein_dtype": "float16",
+		"residue_dropout": 0.0,
 		"seed": 0,
 		"experiments": None,  # restrict training to these manifest names
 	},

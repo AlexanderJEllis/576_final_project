@@ -1,7 +1,8 @@
 # v2: every K562 TF ChIP-seq experiment that passes the quality filters in
 # scripts/encode_select.py (--mode all). v1 TFs keep their experiment and split;
-# see metadata/encode_selection_v2.tsv. The model block is the best v1 sweep
-# configuration.
+# see metadata/encode_selection_v2.tsv. The model block here is only a
+# placeholder. Runs use the variants configs/k562_v2_{film,ca1357,crossfilm1357,none}.yaml;
+# this file is the base they are generated from and the config the prepare step uses.
 
 data:
   manifest: metadata/manifest_v2.tsv

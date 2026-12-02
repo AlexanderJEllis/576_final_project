@@ -1,0 +1,408 @@
+<title>BindTrack Fusion Mechanics</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (~70ch) with figures allowed to run wider; a lab-notebook feel, no cards. */
+:root {
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --fg: #1c2321;
+  --muted: #5b6662;
+  --rule: #d5dbd8;
+  --dna: #1f7a66;        /* DNA features: teal-green */
+  --dna-soft: #d7ece6;
+  --prot: #b0611c;       /* protein: amber */
+  --prot-soft: #f5e3d2;
+  --mark: #7a3fb0;       /* the operation under discussion */
+  --mark-soft: #ebdff5;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131816; --surface: #1a201e; --fg: #e3e8e5; --muted: #9aa6a1; --rule: #2e3734;
+    --dna: #5cc4aa; --dna-soft: #1d3a33; --prot: #e59a57; --prot-soft: #3d2a1a;
+    --mark: #b98ae6; --mark-soft: #33254a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131816; --surface: #1a201e; --fg: #e3e8e5; --muted: #9aa6a1; --rule: #2e3734;
+  --dna: #5cc4aa; --dna-soft: #1d3a33; --prot: #e59a57; --prot-soft: #3d2a1a;
+  --mark: #b98ae6; --mark-soft: #33254a; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+}
+.page {
+  max-width: 980px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+  display: flex; flex-direction: column; gap: 28px;
+}
+.prose { max-width: 70ch; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: 2.4rem; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 1.55rem; font-weight: 600; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.15rem; font-weight: 600; }
+p { margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 66ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+code { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; }
+.k-dna { color: var(--dna); font-weight: 600; }
+.k-prot { color: var(--prot); font-weight: 600; }
+.k-mark { color: var(--mark); font-weight: 600; }
+ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.fig-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.fig-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; color: var(--fg); }
+figcaption { font-size: 0.9rem; color: var(--muted); max-width: 75ch; }
+figcaption b { color: var(--fg); font-weight: 600; }
+.eq { font-family: var(--font-mono); font-size: 0.95rem; background: var(--surface); border-left: 3px solid var(--mark); padding: 10px 14px; overflow-x: auto; white-space: pre; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-size: 0.85rem; }
+tr.best td { font-weight: 600; }
+.chip { display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.chip.hard { background: var(--mark-soft); color: var(--mark); }
+.chip.soft { background: var(--dna-soft); color: var(--dna); }
+.chip.mid { background: var(--prot-soft); color: var(--prot); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.cols > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.verdict { border-left: 3px solid var(--prot); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 10px; max-width: 72ch; }
+.status td:first-child { font-family: var(--font-mono); font-size: 0.82rem; }
+a { color: var(--dna); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+@media (max-width: 520px) { h1 { font-size: 1.9rem; } }
+</style>
+
+<div class="page">
+
+<header class="stack">
+  <div class="eyebrow">BindTrack · DNA × protein fusion inside bpnet-lite</div>
+  <h1>BindTrack Fusion Mechanics</h1>
+  <p class="lede">How FiLM, cross-attention and the new hybrid plug a transcription factor's protein sequence into a bpnet-lite BPNet, what each one can and cannot express, and what the trained models actually do with the protein.</p>
+</header>
+
+<section class="stack">
+  <h2>1. The shared trunk: an unmodified bpnet-lite BPNet</h2>
+  <div class="prose stack">
+    <p>Every BindTrack variant holds a real <code>bpnetlite.bpnet.BPNet</code> and reuses its layers, losses and heads. The only change is in <code>BindTrack.forward</code>, which repeats BPNet's 20-line forward pass and calls a fusion block after chosen dilated layers. Every fusion block starts as the identity (a zero gate or a zero-initialised last layer), so an untrained BindTrack computes exactly what BPNet computes; the tests check this against bpnet-lite.</p>
+    <p>The protein enters as precomputed <span class="k-prot">ESM-DBP per-residue embeddings</span>, one 1,280-number vector per residue. The <span class="k-dna">DNA features</span> are BPNet's 64 filters at each of the 2,114 input positions.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 900 330" role="img" aria-label="BPNet trunk: one-hot DNA, initial convolution, eight dilated residual layers, then profile and count heads. Fusion blocks with the protein are inserted after layer 7, after layers 3 and 7, or after layers 1, 3, 5 and 7 depending on the variant.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="a1p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--prot)"/></marker>
+        </defs>
+        <!-- protein -->
+        <rect x="215" y="14" width="520" height="36" rx="4" fill="var(--prot-soft)" stroke="var(--prot)"/>
+        <text x="475" y="37" text-anchor="middle" font-size="13" fill="var(--prot)" font-family="IBM Plex Mono, monospace">protein: T residues × 1280 (ESM-DBP, precomputed)</text>
+        <line x1="475" y1="50" x2="475" y2="84" stroke="var(--prot)" stroke-dasharray="4 3" marker-end="url(#a1p)"/>
+        <text x="483" y="72" font-size="11" fill="var(--prot)">into each fusion block</text>
+        <!-- DNA input -->
+        <rect x="10" y="100" width="88" height="70" rx="4" fill="var(--dna-soft)" stroke="var(--dna)"/>
+        <text x="54" y="128" text-anchor="middle" font-size="12" fill="currentColor">one-hot DNA</text>
+        <text x="54" y="146" text-anchor="middle" font-size="11" fill="currentColor" font-family="IBM Plex Mono, monospace">4 × 2114</text>
+        <line x1="98" y1="135" x2="113" y2="135" stroke="currentColor" marker-end="url(#a1)"/>
+        <rect x="115" y="100" width="82" height="70" rx="4" fill="none" stroke="currentColor"/>
+        <text x="156" y="128" text-anchor="middle" font-size="12" fill="currentColor">iconv</text>
+        <text x="156" y="146" text-anchor="middle" font-size="11" fill="currentColor" font-family="IBM Plex Mono, monospace">k=21, 64</text>
+        <line x1="197" y1="135" x2="213" y2="135" stroke="currentColor" marker-end="url(#a1)"/>
+        <!-- 8 dilated layers: x = 215 + i*66, w=58 -->
+        <g font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" text-anchor="middle">
+          <rect x="215" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="244" y="124">L0</text><text x="244" y="142">d=2</text><text x="244" y="160" fill="var(--muted)">25bp</text>
+          <rect x="281" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="310" y="124">L1</text><text x="310" y="142">d=4</text><text x="310" y="160" fill="var(--muted)">33bp</text>
+          <rect x="347" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="376" y="124">L2</text><text x="376" y="142">d=8</text><text x="376" y="160" fill="var(--muted)">49bp</text>
+          <rect x="413" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="442" y="124">L3</text><text x="442" y="142">d=16</text><text x="442" y="160" fill="var(--muted)">81bp</text>
+          <rect x="479" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="508" y="124">L4</text><text x="508" y="142">d=32</text><text x="508" y="160" fill="var(--muted)">145bp</text>
+          <rect x="545" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="574" y="124">L5</text><text x="574" y="142">d=64</text><text x="574" y="160" fill="var(--muted)">273bp</text>
+          <rect x="611" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="640" y="124">L6</text><text x="640" y="142">d=128</text><text x="640" y="160" fill="var(--muted)">529bp</text>
+          <rect x="677" y="100" width="58" height="70" rx="4" fill="none" stroke="currentColor"/><text x="706" y="124">L7</text><text x="706" y="142">d=256</text><text x="706" y="160" fill="var(--muted)">1041bp</text>
+        </g>
+        <g stroke="currentColor"><line x1="273" y1="135" x2="281" y2="135"/><line x1="339" y1="135" x2="347" y2="135"/><line x1="405" y1="135" x2="413" y2="135"/><line x1="471" y1="135" x2="479" y2="135"/><line x1="537" y1="135" x2="545" y2="135"/><line x1="603" y1="135" x2="611" y2="135"/><line x1="669" y1="135" x2="677" y2="135"/></g>
+        <!-- heads -->
+        <line x1="735" y1="120" x2="768" y2="108" stroke="currentColor" marker-end="url(#a1)"/>
+        <line x1="735" y1="150" x2="768" y2="162" stroke="currentColor" marker-end="url(#a1)"/>
+        <rect x="770" y="84" width="122" height="46" rx="4" fill="none" stroke="currentColor"/>
+        <text x="831" y="103" text-anchor="middle" font-size="12" fill="currentColor">profile head</text>
+        <text x="831" y="120" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="IBM Plex Mono, monospace">k=75 + controls → 2×1000</text>
+        <rect x="770" y="140" width="122" height="46" rx="4" fill="none" stroke="currentColor"/>
+        <text x="831" y="159" text-anchor="middle" font-size="12" fill="currentColor">count head</text>
+        <text x="831" y="176" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="IBM Plex Mono, monospace">mean pool → log count</text>
+        <text x="475" y="192" text-anchor="middle" font-size="11" fill="var(--muted)">dilated residual convs, 64 filters; bp under each layer = receptive field so far</text>
+        <!-- placement rows -->
+        <g font-size="12" fill="currentColor">
+          <text x="200" y="232" text-anchor="end">fusion after [7]</text>
+          <text x="200" y="262" text-anchor="end">[3, 7]</text>
+          <text x="200" y="292" text-anchor="end">[1, 3, 5, 7]</text>
+        </g>
+        <g stroke="var(--rule)"><line x1="215" y1="228" x2="735" y2="228"/><line x1="215" y1="258" x2="735" y2="258"/><line x1="215" y1="288" x2="735" y2="288"/></g>
+        <g fill="var(--mark)">
+          <circle cx="739" cy="228" r="6"/>
+          <circle cx="475" cy="258" r="6"/><circle cx="739" cy="258" r="6"/>
+          <circle cx="343" cy="288" r="6"/><circle cx="475" cy="288" r="6"/><circle cx="607" cy="288" r="6"/><circle cx="739" cy="288" r="6"/>
+        </g>
+        <text x="760" y="262" font-size="11" fill="var(--muted)">● = a fusion block sits</text>
+        <text x="760" y="277" font-size="11" fill="var(--muted)">between those layers</text>
+      </svg>
+    </div>
+    <figcaption><b>Where the protein enters.</b> The trunk is bpnet-lite's BPNet: a 21-bp convolution, eight residual layers whose dilation doubles each time, and the standard profile and count heads (both also take the control tracks). A fusion block after layer 1 sees features with a 33-bp receptive field, roughly motif scale; after layer 7 it sees about 1 kb of context. Each dot marks one variant's insertion points.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>2. FiLM: one scale and shift per filter, for the whole window</h2>
+  <div class="prose stack">
+    <p>FiLM (feature-wise linear modulation) first averages the protein over its residues, then a small network turns that single vector into a scale <span class="k-mark">γ</span> and a shift <span class="k-mark">β</span> for each of the 64 DNA filters. Every DNA position gets the same γ and β.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 900 290" role="img" aria-label="FiLM: residues are averaged into one vector, an MLP maps it to 64 scales and 64 shifts, and the same scale and shift are applied at every DNA position.">
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="a2m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--mark)"/></marker>
+        </defs>
+        <!-- residues strip: 16 cells from x=20, w=14 -->
+        <g fill="var(--prot-soft)" stroke="var(--prot)">
+          <rect x="20" y="30" width="14" height="34"/><rect x="34" y="30" width="14" height="34"/><rect x="48" y="30" width="14" height="34"/><rect x="62" y="30" width="14" height="34"/><rect x="76" y="30" width="14" height="34"/><rect x="90" y="30" width="14" height="34"/><rect x="104" y="30" width="14" height="34"/><rect x="118" y="30" width="14" height="34"/><rect x="132" y="30" width="14" height="34"/><rect x="146" y="30" width="14" height="34"/><rect x="160" y="30" width="14" height="34"/><rect x="174" y="30" width="14" height="34"/><rect x="188" y="30" width="14" height="34"/><rect x="202" y="30" width="14" height="34"/><rect x="216" y="30" width="14" height="34"/><rect x="230" y="30" width="14" height="34"/>
+        </g>
+        <text x="132" y="20" text-anchor="middle" font-size="12" fill="var(--prot)">T residues × 1280</text>
+        <line x1="246" y1="47" x2="292" y2="47" stroke="currentColor" marker-end="url(#a2)"/>
+        <text x="269" y="86" text-anchor="middle" font-size="11" fill="currentColor">mean over</text>
+        <text x="269" y="100" text-anchor="middle" font-size="11" fill="currentColor">residues</text>
+        <rect x="296" y="30" width="18" height="34" fill="var(--prot)" stroke="var(--prot)"/>
+        <text x="305" y="86" text-anchor="middle" font-size="11" fill="var(--prot)" font-family="IBM Plex Mono, monospace">1×1280</text>
+        <line x1="316" y1="47" x2="360" y2="47" stroke="currentColor" marker-end="url(#a2)"/>
+        <rect x="362" y="22" width="220" height="50" rx="4" fill="none" stroke="currentColor"/>
+        <text x="472" y="43" text-anchor="middle" font-size="12" fill="currentColor">MLP</text>
+        <text x="472" y="61" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="IBM Plex Mono, monospace">LayerNorm → 256 → GELU → 128</text>
+        <line x1="582" y1="47" x2="626" y2="47" stroke="currentColor" marker-end="url(#a2)"/>
+        <rect x="628" y="26" width="110" height="20" fill="var(--mark-soft)" stroke="var(--mark)"/>
+        <text x="683" y="40" text-anchor="middle" font-size="11" fill="var(--mark)" font-family="IBM Plex Mono, monospace">γ (64)</text>
+        <rect x="628" y="50" width="110" height="20" fill="var(--mark-soft)" stroke="var(--mark)"/>
+        <text x="683" y="64" text-anchor="middle" font-size="11" fill="var(--mark)" font-family="IBM Plex Mono, monospace">β (64)</text>
+        <!-- broadcast arrows -->
+        <g stroke="var(--mark)" stroke-dasharray="4 3">
+          <line x1="683" y1="72" x2="120" y2="168" marker-end="url(#a2m)"/>
+          <line x1="683" y1="72" x2="330" y2="168" marker-end="url(#a2m)"/>
+          <line x1="683" y1="72" x2="540" y2="168" marker-end="url(#a2m)"/>
+          <line x1="683" y1="72" x2="750" y2="168" marker-end="url(#a2m)"/>
+        </g>
+        <text x="760" y="110" font-size="12" fill="var(--mark)">identical γ, β</text>
+        <text x="760" y="126" font-size="12" fill="var(--mark)">at every position</text>
+        <!-- DNA feature map: 24 columns x=40..856, w=34 -->
+        <rect x="40" y="172" width="816" height="60" fill="var(--dna-soft)" stroke="var(--dna)"/>
+        <g stroke="var(--dna)" stroke-opacity="0.35">
+          <line x1="74" y1="172" x2="74" y2="232"/><line x1="108" y1="172" x2="108" y2="232"/><line x1="142" y1="172" x2="142" y2="232"/><line x1="176" y1="172" x2="176" y2="232"/><line x1="210" y1="172" x2="210" y2="232"/><line x1="244" y1="172" x2="244" y2="232"/><line x1="278" y1="172" x2="278" y2="232"/><line x1="312" y1="172" x2="312" y2="232"/><line x1="346" y1="172" x2="346" y2="232"/><line x1="380" y1="172" x2="380" y2="232"/><line x1="414" y1="172" x2="414" y2="232"/><line x1="448" y1="172" x2="448" y2="232"/><line x1="482" y1="172" x2="482" y2="232"/><line x1="516" y1="172" x2="516" y2="232"/><line x1="550" y1="172" x2="550" y2="232"/><line x1="584" y1="172" x2="584" y2="232"/><line x1="618" y1="172" x2="618" y2="232"/><line x1="652" y1="172" x2="652" y2="232"/><line x1="686" y1="172" x2="686" y2="232"/><line x1="720" y1="172" x2="720" y2="232"/><line x1="754" y1="172" x2="754" y2="232"/><line x1="788" y1="172" x2="788" y2="232"/><line x1="822" y1="172" x2="822" y2="232"/>
+        </g>
+        <text x="448" y="252" text-anchor="middle" font-size="12" fill="var(--dna)">DNA features h: 64 filters × 2114 positions</text>
+        <text x="448" y="276" text-anchor="middle" font-size="12.5" fill="currentColor" font-family="IBM Plex Mono, monospace">h ← h · (1 + γ) + β</text>
+      </svg>
+    </div>
+    <figcaption><b>FiLM selects filters, not places.</b> The protein becomes one vector, and that vector decides how much each of the 64 motif-like filters matters. It can say "amplify GATA-like filters, mute E-box filters" but cannot make that depend on where in the window a site is. The last MLP layer starts at zero, so γ = β = 0 and the block is the identity at initialisation.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>3. Cross-attention: each DNA position reads its own mix of residues</h2>
+  <div class="prose stack">
+    <p>Each of the 2,114 DNA positions forms a query from its own features. Each residue gives a key and a value. A softmax over residues decides how much of each residue's value that position takes, and the result is projected back to 64 numbers and <em>added</em> to that position, scaled by a learned gate that starts at zero (as in Flamingo). A gated feed-forward layer follows.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 900 300" role="img" aria-label="Cross-attention: two DNA positions send queries to the protein residues. One puts almost all weight on a single residue, the other spreads weight over many. The attended value is projected and added to that position through a zero-initialised tanh gate.">
+        <defs>
+          <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <!-- residues: 20 cells x=160..760 w=30 -->
+        <g fill="var(--prot-soft)" stroke="var(--prot)">
+          <rect x="160" y="30" width="30" height="30"/><rect x="190" y="30" width="30" height="30"/><rect x="220" y="30" width="30" height="30"/><rect x="250" y="30" width="30" height="30"/><rect x="280" y="30" width="30" height="30"/><rect x="310" y="30" width="30" height="30"/><rect x="340" y="30" width="30" height="30"/><rect x="370" y="30" width="30" height="30"/><rect x="400" y="30" width="30" height="30"/><rect x="430" y="30" width="30" height="30"/><rect x="460" y="30" width="30" height="30"/><rect x="490" y="30" width="30" height="30"/><rect x="520" y="30" width="30" height="30"/><rect x="550" y="30" width="30" height="30"/><rect x="580" y="30" width="30" height="30"/><rect x="610" y="30" width="30" height="30"/><rect x="640" y="30" width="30" height="30"/><rect x="670" y="30" width="30" height="30"/><rect x="700" y="30" width="30" height="30"/><rect x="730" y="30" width="30" height="30"/>
+        </g>
+        <rect x="400" y="30" width="120" height="30" fill="none" stroke="var(--prot)" stroke-width="2.5"/>
+        <text x="460" y="20" text-anchor="middle" font-size="11" fill="var(--prot)">DNA-binding domain (UniProt)</text>
+        <text x="150" y="50" text-anchor="end" font-size="12" fill="var(--prot)">keys, values</text>
+        <text x="150" y="65" text-anchor="end" font-size="10.5" fill="var(--prot)" font-family="IBM Plex Mono, monospace">T × 128</text>
+        <!-- DNA positions: 24 cells x=60..876? use x=100..820 w=30 -->
+        <rect x="100" y="210" width="720" height="34" fill="var(--dna-soft)" stroke="var(--dna)"/>
+        <g stroke="var(--dna)" stroke-opacity="0.35">
+          <line x1="130" y1="210" x2="130" y2="244"/><line x1="160" y1="210" x2="160" y2="244"/><line x1="190" y1="210" x2="190" y2="244"/><line x1="220" y1="210" x2="220" y2="244"/><line x1="250" y1="210" x2="250" y2="244"/><line x1="280" y1="210" x2="280" y2="244"/><line x1="310" y1="210" x2="310" y2="244"/><line x1="340" y1="210" x2="340" y2="244"/><line x1="370" y1="210" x2="370" y2="244"/><line x1="400" y1="210" x2="400" y2="244"/><line x1="430" y1="210" x2="430" y2="244"/><line x1="460" y1="210" x2="460" y2="244"/><line x1="490" y1="210" x2="490" y2="244"/><line x1="520" y1="210" x2="520" y2="244"/><line x1="550" y1="210" x2="550" y2="244"/><line x1="580" y1="210" x2="580" y2="244"/><line x1="610" y1="210" x2="610" y2="244"/><line x1="640" y1="210" x2="640" y2="244"/><line x1="670" y1="210" x2="670" y2="244"/><line x1="700" y1="210" x2="700" y2="244"/><line x1="730" y1="210" x2="730" y2="244"/><line x1="760" y1="210" x2="760" y2="244"/><line x1="790" y1="210" x2="790" y2="244"/>
+        </g>
+        <rect x="250" y="210" width="30" height="34" fill="var(--dna)" fill-opacity="0.45" stroke="var(--dna)" stroke-width="2"/>
+        <rect x="610" y="210" width="30" height="34" fill="var(--dna)" fill-opacity="0.45" stroke="var(--dna)" stroke-width="2"/>
+        <text x="90" y="232" text-anchor="end" font-size="12" fill="var(--dna)">queries</text>
+        <text x="460" y="266" text-anchor="middle" font-size="12" fill="var(--dna)">DNA positions (2114), each with 64 filter values → query (128)</text>
+        <!-- hard attention from position A (x=265) to one residue (x=325) -->
+        <line x1="265" y1="210" x2="325" y2="60" stroke="var(--mark)" stroke-width="4"/>
+        <text x="236" y="150" text-anchor="end" font-size="11.5" fill="var(--mark)">position A: ~98% on</text>
+        <text x="236" y="165" text-anchor="end" font-size="11.5" fill="var(--mark)">one residue ("hard")</text>
+        <!-- soft attention from position B (x=625) to many residues -->
+        <g stroke="var(--mark)" stroke-width="1" stroke-opacity="0.75">
+          <line x1="625" y1="210" x2="175" y2="60"/><line x1="625" y1="210" x2="265" y2="60"/><line x1="625" y1="210" x2="355" y2="60"/><line x1="625" y1="210" x2="445" y2="60"/><line x1="625" y1="210" x2="505" y2="60"/><line x1="625" y1="210" x2="565" y2="60"/><line x1="625" y1="210" x2="625" y2="60"/><line x1="625" y1="210" x2="685" y2="60"/><line x1="625" y1="210" x2="745" y2="60"/>
+        </g>
+        <text x="690" y="150" font-size="11.5" fill="var(--mark)">position B: spread over</text>
+        <text x="690" y="165" font-size="11.5" fill="var(--mark)">all residues ("uniform")</text>
+        <!-- output -->
+        <text x="460" y="290" text-anchor="middle" font-size="12.5" fill="currentColor" font-family="IBM Plex Mono, monospace">h[pos] ← h[pos] + tanh(g) · W_out · Σ softmax(q·k) · v</text>
+      </svg>
+    </div>
+    <figcaption><b>Cross-attention can differ by position.</b> Each position chooses its own weighting of residues, so in principle a position with a CACGTG site could read the bHLH residues while its neighbours read nothing. Two behaviours show up in the trained models (section 5): "hard" heads that put almost all weight on one residue, and "uniform" heads that average all residues, which turns the block into an additive, position-independent pooled signal.</figcaption>
+  </figure>
+</section>
+
+<section class="stack">
+  <h2>4. The hybrid (crossfilm): cross-attention that outputs a scale and shift</h2>
+  <div class="prose stack">
+    <p>The hybrid keeps cross-attention's reading step and FiLM's operation. The attended vector at each position is mapped to a γ and β for that position, so the protein can amplify or mute filters <em>and</em> do it differently along the window. It is <code>fusion: crossfilm</code> (<code>CrossFiLMFusion</code> in <code>bindtrack/model.py</code>); its projection starts at zero, so it also begins as plain BPNet.</p>
+  </div>
+  <figure>
+    <div class="fig-scroll">
+      <svg viewBox="0 0 900 220" role="img" aria-label="The three fusion operations side by side: FiLM applies one scale and shift everywhere; cross-attention adds a position-specific vector; the hybrid applies a position-specific scale and shift.">
+        <defs>
+          <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <g font-size="13" fill="currentColor" font-weight="600" text-anchor="middle">
+          <text x="150" y="22">FiLM</text><text x="450" y="22">cross-attention</text><text x="750" y="22">hybrid (crossfilm)</text>
+        </g>
+        <g font-size="11" fill="var(--muted)" text-anchor="middle" font-family="IBM Plex Mono, monospace">
+          <text x="150" y="40">h·(1+γ) + β</text><text x="450" y="40">h + g·a(pos)</text><text x="750" y="40">h·(1+γ(pos)) + β(pos)</text>
+        </g>
+        <!-- axes -->
+        <g stroke="currentColor" stroke-opacity="0.5">
+          <line x1="40" y1="170" x2="260" y2="170"/><line x1="40" y1="70" x2="40" y2="170"/>
+          <line x1="340" y1="170" x2="560" y2="170"/><line x1="340" y1="70" x2="340" y2="170"/>
+          <line x1="640" y1="170" x2="860" y2="170"/><line x1="640" y1="70" x2="640" y2="170"/>
+        </g>
+        <!-- baseline (feature before fusion), same in all three -->
+        <g fill="none" stroke="var(--dna)" stroke-width="1.5" stroke-dasharray="3 3">
+          <polyline points="40,150 70,148 100,146 120,120 135,95 150,120 170,146 200,148 230,150 260,150"/>
+          <polyline points="340,150 370,148 400,146 420,120 435,95 450,120 470,146 500,148 530,150 560,150"/>
+          <polyline points="640,150 670,148 700,146 720,120 735,95 750,120 770,146 800,148 830,150 860,150"/>
+        </g>
+        <!-- FiLM: uniformly scaled + shifted -->
+        <polyline fill="none" stroke="var(--mark)" stroke-width="2.2" points="40,140 70,137 100,134 120,98 135,63 150,98 170,134 200,137 230,140 260,140"/>
+        <!-- cross-attn: additive bump varying with position -->
+        <polyline fill="none" stroke="var(--mark)" stroke-width="2.2" points="340,150 370,146 400,140 420,108 435,80 450,108 470,140 500,147 530,149 560,150"/>
+        <!-- hybrid: scaled only near the site -->
+        <polyline fill="none" stroke="var(--mark)" stroke-width="2.2" points="640,150 670,148 700,145 720,103 735,72 750,103 770,145 800,148 830,150 860,150"/>
+        <g font-size="11" fill="var(--muted)" text-anchor="middle">
+          <text x="150" y="190">DNA position →</text><text x="450" y="190">DNA position →</text><text x="750" y="190">DNA position →</text>
+        </g>
+        <g font-size="10.5" fill="currentColor">
+          <text x="46" y="210">same change everywhere</text>
+          <text x="346" y="210">added; varies by position</text>
+          <text x="646" y="210">multiplied; varies by position</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>One filter's activation along the window, before (dashed) and after (solid) fusion</b>, schematic. FiLM rescales the whole trace and lifts the baseline. Cross-attention adds a signal whose size depends on position. The hybrid rescales the trace, and the size of the rescaling can depend on position.</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>FiLM</th><th>cross-attention</th><th>hybrid</th></tr></thead>
+      <tbody>
+        <tr><td>view of the protein</td><td>one average</td><td>every residue</td><td>every residue</td></tr>
+        <tr><td>can vary along the DNA</td><td>no</td><td>yes</td><td>yes</td></tr>
+        <tr><td>operation on features</td><td>scale and shift</td><td>add</td><td>scale and shift</td></tr>
+        <tr><td>initial state</td><td>identity (zero last layer)</td><td>identity (zero gates)</td><td>identity (zero projection, zero FFN gate)</td></tr>
+        <tr><td>parameters per block</td><td class="mono">~0.36M</td><td class="mono">~0.36M</td><td class="mono">~0.37M</td></tr>
+        <tr><td>v1 time per epoch</td><td class="mono">3.3 min</td><td class="mono">6.9–19.6 min</td><td class="mono">running</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>5. What the trained models do with the protein</h2>
+  <div class="prose stack">
+    <p>v1 dataset: 49 ENCODE K562 TFs, 37 training and 12 held out. Metrics are on the test chromosomes (chr1, 3, 6), medians over TFs; auPRC separates peaks from GC-matched background and other TFs' peaks.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>model</th><th class="num">best valid loss</th><th class="num">train: profile r</th><th class="num">train: auPRC</th><th class="num">held-out: auPRC</th><th class="num">held-out: count r (peaks)</th><th class="num">min / epoch</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>no protein</td><td class="num">663.4</td><td class="num">0.507</td><td class="num">0.777</td><td class="num">0.712</td><td class="num">0.449</td><td class="num">2.7</td></tr>
+        <tr class="best"><td>FiLM after 3, 7</td><td class="num">579.9</td><td class="num">0.623</td><td class="num">0.909</td><td class="num">0.797</td><td class="num">0.593</td><td class="num">3.3</td></tr>
+        <tr><td>cross-attention after 7</td><td class="num">602.0</td><td class="num">0.570</td><td class="num">0.889</td><td class="num">0.795</td><td class="num">0.576</td><td class="num">6.9</td></tr>
+        <tr><td>cross-attention after 3, 7</td><td class="num">590.6</td><td class="num">0.600</td><td class="num">0.899</td><td class="num">0.814</td><td class="num">0.572</td><td class="num">11.1</td></tr>
+        <tr class="best"><td>cross-attention after 1, 3, 5, 7</td><td class="num">584.8</td><td class="num">0.610</td><td class="num">0.905</td><td class="num">0.813</td><td class="num">0.632</td><td class="num">19.6</td></tr>
+        <tr><td>cross-attention 3, 7, 256-wide</td><td class="num">590.0</td><td class="num">0.608</td><td class="num">0.901</td><td class="num">0.792</td><td class="num">0.570</td><td class="num">16.0</td></tr>
+        <tr><td>cross-attention 3, 7, 128 filters</td><td class="num">591.1</td><td class="num">0.599</td><td class="num">0.905</td><td class="num">0.789</td><td class="num">0.607</td><td class="num">13.9</td></tr>
+        <tr><td>bpnet-lite, one model per TF</td><td class="num">–</td><td class="num">0.604</td><td class="num">0.923</td><td class="num">0.881*</td><td class="num">0.668*</td><td class="num">–</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose" style="font-size:0.88rem;color:var(--muted)">Profile r is per-base Pearson against the smoothed observed profile (σ = 7). *For held-out TFs the per-TF model was trained on that TF's own ChIP-seq, so it is a ceiling, not a competitor.</p>
+
+  <h3>Attention spread</h3>
+  <div class="prose stack">
+    <p>For 64 test peaks per TF, every attention block's weights were recorded at the 1,000 output positions (<code>python -m bindtrack.attention</code>). A median protein has about 415 residues, so uniform attention would put 0.0024 on each.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>model</th><th>block</th><th>regime</th><th class="num">entropy (1 = uniform)</th><th class="num">largest weight</th><th class="num">varies by position (TV)</th><th class="num">DBD enrichment</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>after 7</td><td class="mono">L7</td><td><span class="chip hard">one residue</span></td><td class="num">0.009</td><td class="num">0.978</td><td class="num">0.87</td><td class="num">1.30</td></tr>
+        <tr><td>after 3, 7</td><td class="mono">L3</td><td><span class="chip hard">one residue</span></td><td class="num">0.006</td><td class="num">0.985</td><td class="num">0.73</td><td class="num">0.57</td></tr>
+        <tr><td></td><td class="mono">L7</td><td><span class="chip soft">uniform</span></td><td class="num">0.982</td><td class="num">0.009</td><td class="num">0.15</td><td class="num">1.12</td></tr>
+        <tr><td>after 1, 3, 5, 7</td><td class="mono">L1</td><td><span class="chip hard">one residue</span></td><td class="num">0.005</td><td class="num">0.988</td><td class="num">0.77</td><td class="num">0.40</td></tr>
+        <tr><td></td><td class="mono">L3</td><td><span class="chip soft">uniform</span></td><td class="num">0.989</td><td class="num">0.007</td><td class="num">0.11</td><td class="num">1.12</td></tr>
+        <tr><td></td><td class="mono">L5</td><td><span class="chip soft">uniform</span></td><td class="num">0.960</td><td class="num">0.017</td><td class="num">0.19</td><td class="num">1.52</td></tr>
+        <tr><td></td><td class="mono">L7</td><td><span class="chip hard">one residue</span></td><td class="num">0.025</td><td class="num">0.941</td><td class="num">0.88</td><td class="num">1.29</td></tr>
+        <tr><td>3, 7, 256-wide</td><td class="mono">L3</td><td><span class="chip hard">one residue</span></td><td class="num">0.009</td><td class="num">0.978</td><td class="num">0.84</td><td class="num">0.74</td></tr>
+        <tr><td></td><td class="mono">L7</td><td><span class="chip mid">few residues</span></td><td class="num">0.168</td><td class="num">0.682</td><td class="num">0.85</td><td class="num">0.72</td></tr>
+        <tr><td>3, 7, 128 filters</td><td class="mono">L3</td><td><span class="chip hard">one residue</span></td><td class="num">0.003</td><td class="num">0.992</td><td class="num">0.73</td><td class="num">0.40</td></tr>
+        <tr><td></td><td class="mono">L7</td><td><span class="chip soft">uniform</span></td><td class="num">0.898</td><td class="num">0.042</td><td class="num">0.37</td><td class="num">1.38</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="cols">
+    <div><h3>Two regimes, nothing in between</h3><p>Blocks either lock onto a single residue (entropy near 0) or spread almost evenly over all of them (entropy near 1). The uniform blocks are, in effect, an additive version of FiLM's pooled vector: every position reads nearly the same average.</p></div>
+    <div><h3>The hard heads are not reading the binding domain</h3><p>"DBD enrichment" is the attention on UniProt-annotated DNA-binding residues divided by the share of the sequence they make up. Hard heads mostly sit at 0.4–0.7, below chance. They pick a different residue at different DNA positions (high TV), but not DBD residues. A single residue's embedding is distinctive enough to identify the protein, so this looks like a lookup of protein identity rather than reading binding residues.</p></div>
+    <div><h3>Uniform heads lean slightly towards the DBD</h3><p>Uniform blocks weight DBD residues 1.1–1.5 times more than chance. That is a small tilt on an average, not attention to the domain.</p></div>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>6. Is FiLM winning because its inductive bias fits the problem?</h2>
+  <div class="verdict">
+    <p><b>Partly, and it is a defensible claim with two qualifications.</b></p>
+    <p><b>Where the fit is real.</b> Each ChIP-seq experiment is one TF, and most of what separates TFs is which sequence features they bind. FiLM's operation is exactly that: protein-specific amplification or muting of motif-detecting filters, the same everywhere in the window. Cross-attention has to learn the same effect indirectly, through an additive signal that later layers must turn into gating, and the attention analysis shows it mostly does not use its extra freedom. It either averages the protein (a weaker FiLM) or points at one arbitrary residue (an identity lookup).</p>
+    <p><b>Qualification 1: the data regime.</b> With 37 training proteins, the protein is effectively a 37-way label. Any fusion that can tell the proteins apart can fit that, and the simplest one wins. Residue-level reading can only pay off with enough distinct proteins to learn which residues predict binding. FiLM may win v1 because v1 has too few proteins for anything else, not because position-independence is right in general.</p>
+    <p><b>Qualification 2: two variables at once.</b> FiLM differs from cross-attention in both the operation (multiply vs add) and the reading (average vs per residue). The hybrid separates them: if it matches or beats FiLM, the multiplication was what mattered; if it falls behind FiLM, the per-residue reading is not helping at this scale.</p>
+    <p>So: "FiLM's inductive bias, protein-specific selection of motif filters, matches how TF specificity works, and on 37 proteins nothing more is learnable" is supported now. "Per-residue cross-attention is unnecessary" is not yet supported. The v2 runs (166 training proteins, 57 held out, 8 families with no training member) and the hybrid are the test.</p>
+  </div>
+</section>
+
+<section class="stack">
+  <h2>7. Running now</h2>
+  <div class="table-wrap">
+    <table class="status">
+      <thead><tr><th>config</th><th>what it tests</th><th>scale</th></tr></thead>
+      <tbody>
+        <tr><td>k562_v2_film</td><td>FiLM on 223 TFs, up to 80 epochs</td><td>~8 min/epoch</td></tr>
+        <tr><td>k562_v2_ca1357</td><td>best cross-attention on 223 TFs, up to 80 epochs</td><td>~40 min/epoch</td></tr>
+        <tr><td>k562_v2_crossfilm1357</td><td>hybrid on 223 TFs, up to 80 epochs</td><td>~40 min/epoch</td></tr>
+        <tr><td>k562_v1_crossfilm1357</td><td>hybrid on v1, comparable to the table above</td><td>~20 min/epoch</td></tr>
+        <tr><td>k562_v2_none</td><td>no-protein reference on 223 TFs</td><td>~6 min/epoch</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose" style="font-size:0.88rem;color:var(--muted)">Every run writes test metrics with the TF's own, a random, and the closest training TF's protein, plus an attention-spread table for attention models. Snapshot: 1 December 2026.</p>
+</section>
+
+</div>

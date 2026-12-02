@@ -4,6 +4,7 @@
 # proteins that already have an embedding are skipped).
 #SBATCH -J embed
 #SBATCH -p gpu
+#SBATCH --nice=10000  # yield to the variant-caller (AdVeNtureFul) jobs, which take priority
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=A4500  # the Titan nodes (voltml1) are too old for this torch build
 #SBATCH -c 4

@@ -3,11 +3,12 @@
 #   sbatch scripts/train.sbatch configs/example.yaml
 #SBATCH -J bindtrack
 #SBATCH -p gpu
+#SBATCH --nice=10000  # yield to the variant-caller (AdVeNtureFul) jobs, which take priority
 #SBATCH --gres=gpu:1
-#SBATCH --constraint=A4500  # the Titan nodes (voltml1) are too old for this torch build
+#SBATCH --constraint=A4500  # Titans (voltml1): too old for this torch build; A40s (largemem): "CUDA unknown error"
 #SBATCH -c 8
-#SBATCH --mem=64G
-#SBATCH -t 2-00:00:00
+#SBATCH --mem=48G  # below ~40G the data loader thrashes (the 14G hybrid runs went 4-5x slower)
+#SBATCH -t 4-00:00:00
 #SBATCH -o logs/%x-%j.out
 
 set -euo pipefail
@@ -29,3 +30,5 @@ RUN_DIR=$($PY -c "from bindtrack.config import load_config; print(load_config('$
 $PY -m bindtrack.evaluate --run "$RUN_DIR"
 $PY -m bindtrack.evaluate --run "$RUN_DIR" --protein-control shuffle
 $PY -m bindtrack.evaluate --run "$RUN_DIR" --protein-control nearest
+# attention spread (only for runs with cross-attention blocks)
+$PY -m bindtrack.attention --run "$RUN_DIR" || echo "no attention analysis for this run"

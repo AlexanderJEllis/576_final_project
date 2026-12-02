@@ -21,10 +21,10 @@ import torch
 from bpnetlite.logging import Logger
 
 from . import engine
-from .config import load_config
+from .config import DEFAULTS, _merge, load_config
 from .data import MultiTFDataset, PeakNegativeSampler, fixed_subset, \
 	load_protein_embeddings
-from .model import BindTrack, ProteinBank
+from .model import BindTrack, ProteinBank, dbd_regions
 
 
 def build_model(cfg, protein_dim, use_controls):
@@ -35,12 +35,23 @@ def build_model(cfg, protein_dim, use_controls):
 		trimming=(d["in_window"] - d["out_window"]) // 2, fusion=m["fusion"],
 		fusion_after=m["fusion_after"], d_model=m["d_model"],
 		n_heads=m["n_heads"], attn_dropout=m["attn_dropout"],
-		ffn_mult=m["ffn_mult"], film_hidden=m["film_hidden"])
+		ffn_mult=m["ffn_mult"], film_hidden=m["film_hidden"],
+		query_pool=m["query_pool"])
 
 
 def build_bank(cfg, proteins):
-	embs = load_protein_embeddings(cfg["data"]["embedding_dir"], proteins)
-	return ProteinBank(embs, dtype=getattr(torch, cfg["train"]["protein_dtype"]))
+	d, t = cfg["data"], cfg["train"]
+	embs = load_protein_embeddings(d["embedding_dir"], proteins)
+	regions = None
+	if d["protein_region"] == "dbd":
+		regions = dbd_regions(d["dbd_table"], proteins, [e.shape[0] for e in embs],
+			d["dbd_flank"])
+	elif d["protein_region"] != "full":
+		raise ValueError("unknown protein_region: {}".format(d["protein_region"]))
+	bank = ProteinBank(embs, dtype=getattr(torch, t["protein_dtype"]),
+		regions=regions, residue_dropout=t["residue_dropout"])
+	bank.regions = regions
+	return bank
 
 
 def mean_peak_count(ds, max_per_exp=5000, seed=0):
@@ -111,6 +122,10 @@ def main():
 		len(valid_ds), clw), flush=True)
 
 	bank = build_bank(cfg, proteins).to(device)
+	if bank.regions is not None:
+		print("protein_region dbd: {} of {} proteins cropped, mean length {:.0f}".format(
+			sum(r is not None for r in bank.regions), len(proteins),
+			bank.mask.sum(1).float().mean().item()))
 	model = build_model(cfg, bank.dim, train_ds.use_controls).to(device)
 	if cfg["model"]["warm_start_bpnet"]:
 		bp = torch.load(cfg["model"]["warm_start_bpnet"], map_location="cpu",
@@ -144,6 +159,7 @@ def main():
 	for epoch in range(t["max_epochs"]):
 		sampler.set_epoch(epoch)
 		model.train()
+		bank.train()
 		tic = time.time()
 		run_p, run_c, n = 0.0, 0.0, 0
 		for i, batch in enumerate(train_loader):
@@ -164,6 +180,7 @@ def main():
 		train_time = time.time() - tic
 
 		tic = time.time()
+		bank.eval()
 		summary, _ = engine.evaluate(model, bank, valid_loader, device,
 			t["dtype"], clw)
 		valid_time = time.time() - tic
@@ -195,11 +212,12 @@ def load_run(run_dir, which="best", device="cpu"):
 	"""Rebuild (model, bank, cfg, meta) from a run directory."""
 	ckpt = torch.load(os.path.join(run_dir, "{}.pt".format(which)),
 		map_location="cpu", weights_only=False)
-	cfg, meta = ckpt["config"], ckpt["meta"]
+	# Runs saved before an option existed get its default.
+	cfg, meta = _merge(DEFAULTS, ckpt["config"]), ckpt["meta"]
 	bank = build_bank(cfg, meta["proteins"])
 	model = build_model(cfg, meta["protein_dim"], meta["use_controls"])
 	model.load_state_dict(ckpt["model"])
-	return model.to(device).eval(), bank.to(device), cfg, meta
+	return model.to(device).eval(), bank.to(device).eval(), cfg, meta
 
 
 if __name__ == "__main__":

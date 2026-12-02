@@ -42,6 +42,8 @@ ablation, and `fusion: film` is a pooled-protein baseline.
 | `scripts/make_toy_data.py` | synthetic 4-TF dataset for smoke tests |
 | `scripts/train.sbatch` | train + evaluate on one GPU (`gpu` partition) |
 | `scripts/reference_bpnet.py` | plain bpnet-lite BPNet on one experiment (per-TF baseline / cross-check) |
+| `bindtrack/attention.py` | attention spread per block/head: entropy, per-position variation, mass on the DNA-binding domain |
+| `scripts/summarize_eval.py` | test results by TF group (train / held-out seen family / held-out new family) and quality flags, vs `nearest`, `shuffle` and per-TF bpnet-lite |
 
 ### Setup
 
@@ -101,8 +103,11 @@ gitignored and can be rebuilt with these scripts; `metadata/` is tracked.
 
 Run all of this as Slurm jobs, not on the head nodes.
 
-Current results, running jobs, next steps and the data on hand are tracked in
-[docs/experiment_status.md](docs/experiment_status.md).
+**Progress so far:** start with [docs/progress_summary.md](docs/progress_summary.md)
+(one-page overview of results and what they mean). The full record of runs,
+running jobs, next steps and data is in
+[docs/experiment_status.md](docs/experiment_status.md); per-TF result tables
+are in [docs/results/](docs/results/).
 
 ### Design notes
 

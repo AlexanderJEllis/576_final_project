@@ -3,6 +3,7 @@
 #   sbatch scripts/evaluate.sbatch runs/k562_v1_crossattn
 #SBATCH -J bt_eval
 #SBATCH -p gpu
+#SBATCH --nice=10000  # yield to the variant-caller (AdVeNtureFul) jobs, which take priority
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=A4500  # the Titan nodes (voltml1) are too old for this torch build
 #SBATCH -c 8

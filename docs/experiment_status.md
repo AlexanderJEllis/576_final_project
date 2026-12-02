@@ -1,8 +1,10 @@
 # BindTrack experiment status
 
-Snapshot: 2026-11-29, 14:45 CST. Branch `bindtrack-pipeline`. Everything under
-`runs/`, `data/` and `logs/` is gitignored. This file is the record of what
-those directories hold.
+Snapshot: 2026-12-02, 17:00 CST. A shorter overview for the team is
+[`progress_summary.md`](progress_summary.md); result tables are in
+[`results/`](results/). Branch `main`. Everything under `runs/`,
+`data/` and `logs/` is gitignored. This file is the record of what those
+directories hold.
 
 All metrics are on the test chromosomes (chr1, chr3, chr6), as medians over
 experiments:
@@ -12,122 +14,165 @@ experiments:
   papers.
 - **count r (peaks)** is the Pearson of predicted vs observed log total counts,
   on peaks only.
-- **auPRC** separates peaks from negatives using predicted counts.
+- **auPRC** separates peaks from negatives using predicted counts. It depends
+  on the negatives, so it is not comparable between v1 and v2.
 
-The negatives are GC-matched background plus other TFs' peaks.
+The negatives are GC-matched background plus other TFs' peaks. Protein
+controls reuse the trained model and change only the protein given at test
+time: `nearest` gives the most similar *other* training TF (cosine of
+mean-pooled ESM-DBP embeddings), `shuffle` a random one.
+
+Held-out TFs are split into two groups (`scripts/summarize_eval.py`):
+**seen family** (a training TF shares a DBD family) and **new family** (no
+training TF does). Only the second is genuine transfer.
 
 ## 1. Completed
 
-### 1.1 K562 v1 dataset: 49 experiments, 37 training TFs, 12 held-out TFs
+### 1.1 v1: 49 experiments, 37 training TFs, 12 held-out TFs
 
-| model | job | TF split | profile r (smooth) | count r (peaks) | auPRC |
-|---|---|---|---|---|---|
-| BindTrack, cross-attention after layers 3 and 7 (`k562_v1.yaml`) | 1092586 | train | 0.600 | 0.689 | 0.899 |
-| | | held-out | 0.535 | 0.572 | 0.814 |
-| Protein-agnostic, `fusion: none` (`k562_v1_none.yaml`) | 1095034 | train | 0.507 | 0.478 | 0.777 |
-| | | held-out | 0.502 | 0.449 | 0.712 |
-| Per-TF bpnet-lite, one model per TF (34 of 49 done) | 1095040 | train (26) | 0.594 | 0.700 | 0.912 |
-| | | held-out (8) | 0.612 | 0.663 | 0.881 |
-
-The protein controls on the cross-attention model use the same trained model.
-Only the protein given at test time changes.
-
-| protein given | TF split | profile r (smooth) | count r (peaks) | auPRC |
+| run | train profile r | train auPRC | held-out (seen family, 10) auPRC | held-out (new family, 2) auPRC |
 |---|---|---|---|---|
-| own (normal) | train | 0.600 | 0.689 | 0.899 |
-| closest *other* training TF (`nearest`) | train | 0.464 | 0.552 | 0.784 |
-| random (`shuffle`) | train | 0.404 | 0.311 | 0.709 |
-| own (normal) | held-out | 0.535 | 0.572 | 0.814 |
-| closest training TF (`nearest`) | held-out | 0.497 | 0.533 | 0.733 |
-| random (`shuffle`) | held-out | 0.400 | 0.338 | 0.634 |
+| no protein (`k562_v1_none`) | 0.507 | 0.777 | 0.720 | 0.429 |
+| FiLM after 3, 7 (`k562_v1_film`) | 0.623 | 0.909 | 0.812 | 0.467 |
+| cross-attention after 1, 3, 5, 7 (`k562_v1_ca1357`) | 0.610 | 0.905 | 0.837 | 0.456 |
+| cross-attention after 3, 7 (`k562_v1_crossattn`) | 0.600 | 0.899 | 0.837 | 0.442 |
+| per-TF bpnet-lite (`k562_v1_bpnet`, trained on each TF itself) | 0.604 | 0.923 | | |
 
-The closest TF is chosen by the cosine similarity of mean-pooled ESM-DBP
-embeddings. The pairings are in `runs/k562_v1_crossattn/nearest_proteins.tsv`.
+Other v1 sweep runs (`ca7`, `ca37_d256`, `ca37_f128`) were no better; see
+`runs/v1_sweep_summary.tsv`. Full breakdown: `runs/v1_breakdown.tsv`.
 
-**Reading so far:**
+### 1.2 v2 FiLM: 223 experiments, 166 training TFs, 57 held-out TFs
 
-- **The protein branch is used.** Cross-attention beats the protein-agnostic
-  model by about 0.1 on every metric. Swapping in a random or related protein
-  removes most of that gain.
-- **Training TFs: one multi-TF model matches per-TF bpnet-lite.** These are
-  the 26 TFs paired so far. The profile is equal (0.597 vs 0.594). auPRC is
-  slightly lower (0.895 vs 0.912); BindTrack is better on 6 of 26 TFs.
-- **Held-out TFs: partial zero-shot transfer.** The per-TF bpnet-lite model is
-  an oracle here, because it was trained on that TF's own ChIP-seq.
-  BindTrack's auPRC closes about 60% of the gap between protein-agnostic and
-  oracle.
-  - Most of that transfer comes from looking up a paralog: the closest training
-    TF's protein scores almost as well as the TF's own protein.
-  - Exception: BHLHE40 (auPRC 0.83 with its own protein vs 0.67 with the
-    closest).
-  - Weak: the RFX family, which has no training member (auPRC 0.41–0.47).
-- **Capacity.** The cross-attention run was still improving at epoch 39, and
-  training loss stayed close to validation loss. The 128-filter variant
-  (section 2) tests whether more capacity helps.
+`k562_v2_film`, job 1104577: stopped early at epoch 54 (best epoch 44, about
+9 h on one A4500).
 
-Per-experiment tables:
+| protein given | TF group | profile r (smooth) | count r (peaks) | auPRC |
+|---|---|---|---|---|
+| own | train (166) | 0.448 | 0.645 | 0.744 |
+| own | held-out, seen family (43) | 0.350 | 0.569 | 0.732 |
+| own | held-out, new family (14) | 0.329 | 0.552 | 0.532 |
+| `nearest` | train | 0.340 | 0.553 | 0.660 |
+| `shuffle` | train | 0.306 | 0.309 | 0.571 |
 
-- `runs/k562_v1_crossattn/eval_{none,shuffle,nearest}.tsv`
-- `runs/k562_v1_none/eval_*.tsv`
-- `runs/k562_v1_bpnet/<experiment>/eval.tsv`
+Paired differences, own protein minus `nearest`, median over TFs (auPRC):
 
-Training curves are in `runs/*/log.tsv`.
+| TF group | v1 FiLM | v2 FiLM | TFs where own protein wins (v2) |
+|---|---|---|---|
+| train | +0.099 | +0.049 | 93% |
+| held-out, seen family | −0.001 | −0.003 | 47% |
+| held-out, new family | −0.001 | +0.003 | 57% |
 
-### 1.2 Other finished steps
+No protein (`k562_v2_none`, job 1104582, best epoch 25 of 36, validation
+loss 785.0 vs FiLM 710.9). Paired per TF, FiLM minus no protein, median
+(share of TFs where FiLM wins):
 
-- **Re-evaluation of the v1 cross-attention run** (job 1095033). It added the
-  smoothed profile metric, the peak-only count metric and the `nearest`
-  control.
-- **v2 selection** (`metadata/encode_selection_v2.tsv`) and **UniProt
-  sequences** (`metadata/proteins_v2.{fa,tsv}`), both committed in 71b9c28.
-  See section 4.
-- **IUPAC-masked FASTA.** `data/encode/reference/GRCh38_no_alt.ACGTN.fa`
-  replaces the 94 ambiguity codes in GRCh38 with N. bpnet-lite's loader
-  rejects those codes; BindTrack's genome store already treats them as N.
+| TF group | auPRC | count r (peaks) | profile r (smooth) |
+|---|---|---|---|
+| train (166) | +0.085 (98%) | +0.159 (100%) | +0.080 (99%) |
+| held-out, seen family (43) | +0.016 (70%) | +0.083 (77%) | +0.005 (51%) |
+| held-out, new family (14) | +0.019 (57%) | +0.084 (93%) | +0.004 (57%) |
+
+For held-out TFs the protein mostly sets binding strength (count r), not
+location. Note that group medians are misleading here: the new-family median
+auPRC is 0.589 without protein and 0.532 with FiLM, but paired per TF FiLM is
+ahead. Use the paired numbers.
+
+Quality strata (v2 FiLM, all TFs, auPRC): low read depth 0.770 (59) vs full
+depth 0.703 (164); endogenous 0.801 (87) vs tagged 0.675 (136).
+
+### 1.3 Reading so far
+
+- **The protein branch is used.** Every protein-conditioned run beats the
+  protein-agnostic one by about 0.1 auPRC, and a random protein removes most
+  of the gain.
+- **Training TFs: one model matches 37 per-TF models** (v1 FiLM auPRC 0.909 vs
+  bpnet-lite 0.923, median paired gap +0.001).
+- **Held-out TFs: nearest-neighbour lookup, not sequence reading.** For
+  held-out TFs, swapping in the most similar training TF's protein changes the
+  result by about zero (wins about half the time) in v1 and v2, for both
+  FiLM and cross-attention. Whatever transfer there is comes from "this
+  protein looks like TF X". New-family TFs are weakest (v2 auPRC 0.53 vs 0.73).
+- **Attention does not read the DBD** (`runs/*/attention_spread.tsv`): sharp
+  heads put about 98% of their weight on one residue, usually outside the
+  annotated DNA-binding domain; the rest are near uniform.
+- **v2 is harder per TF.** On the 36 TFs in both datasets, v2 FiLM's train
+  profile r is 0.571 vs 0.623 in v1. Profile r is computed on peaks only, so
+  this is not the negatives: the same 64-filter trunk now serves 166 TFs.
+- **Read depth is not the problem.** The 59 low-depth experiments score
+  higher, not lower. Tagged constructs score lower than endogenous antibodies.
+- **Early v2 epochs** (validation loss at equal epochs): cross-attention after
+  1, 3, 5, 7 is slightly ahead of FiLM (724.7 vs 727.6 at epoch 4) and the
+  hybrid was clearly ahead after one epoch (731.0 vs 745.2). Cross-attention
+  costs about 10x FiLM per epoch.
 
 ## 2. Running and queued
 
-GPU jobs run only on the A4500 nodes (`--constraint=A4500`). The Titan GPUs on
-voltml1 are too old for this torch build, and voltwn2 is drained, so 4 GPUs
-are available.
+GPU jobs run only on the A4500s (voltwn2, voltwn3, voltwn5;
+`--constraint=A4500`). The Titans on voltml1 are too old for this torch build,
+and the A40s on `largemem` fail with "CUDA unknown error" (tried 2026-12-02).
+Training jobs ask for 48 GB: at 14 GB the data loader thrashed and the hybrid
+ran 4–5x slower (6.2 h per epoch), so those two runs were cancelled and
+restarted.
 
-| job | what | config / output | state at snapshot | estimate |
-|---|---|---|---|---|
-| 1095040_0 | per-TF bpnet-lite, last 9 TFs | `runs/k562_v1_bpnet/` | running | ~1 h |
-| 1095520 | rerun of the 6 baselines that failed before the IUPAC fix | same | waits for 1095040 | ~1 h after |
-| 1095425 | cross-attention after layer 7 only | `configs/k562_v1_ca7.yaml` | epoch 10/40, ~6.4 min/epoch | ~3.5 h |
-| 1095426 | cross-attention after layers 1, 3, 5, 7 | `configs/k562_v1_ca1357.yaml` | epoch 1/40, ~18 min/epoch | ~12 h |
-| 1095427 | FiLM (pooled protein) after layers 3 and 7 | `configs/k562_v1_film.yaml` | just started | ~3–5 h |
-| 1095428 | cross-attention after 3 and 7, 128-filter trunk | `configs/k562_v1_ca37_f128.yaml` | queued for a GPU | ~10–15 h after start |
-| 1095429 | cross-attention after 3 and 7, d_model 256, 8 heads | `configs/k562_v1_ca37_d256.yaml` | queued for a GPU | ~8–12 h after start |
-| 1095431 | ESM-DBP embeddings for the v2 proteins | `data/embeddings/` | queued for a GPU | ~30 min |
-| 1095430 | v2 downloads + `bam2bw` (348 tasks, 10 at a time) | `data/encode/{peaks,bigwig}/` | 72 done; 102/223 experiment and 15/125 control tracks present | finishes tonight, ~6 h |
-| 1095432 → 1095433 → 1095434 | v2 manifest, GC negatives, per-experiment prepare (array), index | `metadata/manifest_v2.tsv`, `data/prepared_k562_v2/` | waits for 1095430 | ~2–3 h after downloads |
+**Priority.** All BindTrack sbatch scripts set `--nice=10000`, so the jobs
+yield to the group's other GPU work. Preemption is off, so a job that has
+started keeps its GPU until it ends.
 
-Each sweep job runs the three test evaluations when training ends:
-`eval_none.tsv`, `eval_shuffle.tsv` and `eval_nearest.tsv`.
+| job | run | config | status / purpose |
+|---|---|---|---|
+| 1104578 | v2 cross-attention after 1, 3, 5, 7 | `k562_v2_ca1357` | running, epoch 18, about 78 min/epoch; best so far 718.0 (epoch 14) |
+| 1105652 | v2 hybrid after 1, 3, 5, 7 | `k562_v2_crossfilm1357` | running, about 1.9 h/epoch (may reach the 4-day limit before converging) |
+| 1105653 | v1 hybrid after 1, 3, 5, 7 | `k562_v1_crossfilm1357` | running, about 20 min/epoch; 589.7 at epoch 4 |
+| 1105654 | v2 hybrid after 3, 5, 7, queries pooled by 4 | `k562_v2_crossfilm357_p4` | running; cheaper attention, compare with 1105652 |
+| 1105655 | same, DBD residues only + 10% residue dropout | `k562_v2_crossfilm357_p4_dbd` | queued; force reading the DBD, compare with 1105654 |
+| 1105656 | v2 FiLM, DBD residues only + 10% residue dropout | `k562_v2_film_dbd` | queued; compare with `k562_v2_film` |
+| 1105663 | v2 FiLM, 128-filter trunk | `k562_v2_film_f128` | queued; capacity, compare with `k562_v2_film` |
+| 1105661 | v2b FiLM | `k562_v2b_film` | queued; v2b data is prepared. GC fix, compare with `k562_v2_film` |
+| 1105662 (array 0–3) | per-TF bpnet-lite for all 223 v2 TFs | `runs/k562_v2_bpnet/` | queued last; upper bound |
 
-## 3. Still to run
+Each training job runs the three test evaluations and the attention analysis
+when it finishes.
 
-1. When 1095520 finishes, collect the baselines into
-   `runs/k562_v1_bpnet/eval_none.tsv`:
-   `.venv/bin/python scripts/reference_bpnet.py --config configs/k562_v1.yaml --out-dir runs/k562_v1_bpnet --collect`.
-2. Compare the sweep runs with each other, with `none` and with the per-TF
-   baselines. Pick the fusion configuration on validation loss, not on the test
-   numbers.
-3. Set the model block in `configs/k562_v2.yaml` to the winning configuration.
-   It currently holds the v1 setting as a placeholder. Then submit:
-   `sbatch -c 10 --mem=96G -t 3-00:00:00 scripts/train.sbatch configs/k562_v2.yaml`.
-   - That run is about 0.9M examples per epoch (4,000 peaks per experiment ×
-     166 training TFs, plus negatives), roughly 15–20 h for 40 epochs.
-4. Train v2 baselines: `configs/k562_v2_none.yaml` (not written yet) and the
-   per-TF bpnet-lite models
-   (`sbatch --array=0-3 scripts/reference_bpnet.sbatch configs/k562_v2.yaml runs/k562_v2_bpnet`).
-5. Analysis for the report:
-   - held-out TFs whose family has a training member vs held-out families
-     with none
-   - endogenous vs tagged experiments
-   - with vs without the low-read-depth flag
+**New options** (all default off, so earlier configs are unchanged):
+
+- `model.query_pool: k`: attention blocks attend once per window of k DNA
+  positions and copy the result back. Attention cost drops k-fold; the
+  residual stream stays at full resolution.
+- `data.protein_region: dbd`: the protein bank keeps only the annotated
+  DNA-binding-domain residues (`metadata/protein_dbd.tsv`) plus
+  `dbd_flank` (20) on each side. Proteins without an annotated DBD (17 of 230)
+  stay whole. For v2, 206 of 223 proteins are cropped, to a mean of 242
+  residues (C2H2 zinc-finger proteins keep many fingers).
+- `train.residue_dropout: p`: each residue is hidden with probability p in
+  training, so no single residue can identify the protein.
+- `scripts/make_negatives.py --stride`: strided candidate windows for GC
+  matching (see 3.2).
+
+## 3. Still to run and decisions pending
+
+1. When the runs above finish:
+   `.venv/bin/python scripts/summarize_eval.py runs/k562_v2_* --baseline runs/k562_v2_bpnet --out runs/v2_breakdown.tsv`
+   (after collecting the baselines with
+   `scripts/reference_bpnet.py --config configs/k562_v2.yaml --out-dir runs/k562_v2_bpnet --collect`).
+   The key column is `*_vs_nearest` for the held-out groups: a positive gap
+   is the first sign of sequence-level transfer.
+2. Mutated-DBD augmentation (re-embedding mutated sequences with ESM-DBP) was
+   not run. DBD cropping removes the non-DBD residues outright, which is the
+   stronger version of "don't recognise the TF by its non-binding residues".
+   Revisit if the DBD runs still show no gap over `nearest`.
+3. If v2b changes FiLM materially, rerun the best fusion on v2b.
+
+### 3.2 GC negatives (v2b)
+
+The v2 negatives came from tangermeme's `extract_matching_loci`, which tiles
+the genome into non-overlapping 2,114 bp windows. Matching 223,000 peaks at
+once ran out of high-GC windows: every bin above GC 0.54 was short and was
+filled from the 0.50–0.54 bins (KS 0.097; v1 was 0.009). v2b matches 600 peaks
+per experiment (133,800) against windows every 529 bp that may overlap by up
+to half a window. Each experiment uses only 20,000 of the shared regions, so
+the smaller pool costs nothing. Result: 133,123 regions, KS 0.0076 on GC
+values (0.0049 binned), with small shortfalls only above GC 0.68
+(`logs/k562_v2b_neg-1105658.out`).
 
 ## 4. Data on hand
 
@@ -137,6 +182,8 @@ Each sweep job runs the three test evaluations when training ends:
 |---|---|
 | `encode_selection.tsv` | v1: 49 experiments, hand-picked across 8 DNA-binding families, 37 train / 12 held-out |
 | `proteins.{fa,tsv}`, `manifest.tsv` | v1 Swiss-Prot sequences and file manifest |
+| `protein_dbd.tsv` | UniProt DNA-binding-domain ranges for all 230 proteins (`scripts/uniprot_dbd.py`); 17 have none annotated |
+| `manifest_v2.tsv` | v2 file manifest |
 | `encode_selection_v2.tsv` | v2: 223 experiments / 223 TFs, 166 train / 57 held-out; columns include `construct`, `n_peaks`, `warnings` |
 | `proteins_v2.{fa,tsv}` | v2 sequences; columns include `protein_existence` and `match` (how each was resolved) |
 
@@ -177,18 +224,19 @@ Each sweep job runs the three test evaluations when training ends:
 - For CUX1 and DDIT3, which encode a second reviewed product (CASP and a uORF
   peptide), the entry named `<GENE>_HUMAN` is chosen.
 
-### 4.2 On disk, gitignored (`data/`, about 25 GB plus BAMs in flight)
+### 4.2 On disk, gitignored (`data/`, about 65 GB)
 
 | path | size | contents |
 |---|---|---|
 | `data/encode/reference/` | 1.8 GB | GRCh38 no-alt FASTA from NCBI (md5-checked) plus the IUPAC-masked copy, `.fai`, chrom sizes, ENCODE blacklist ENCFF356LFX |
-| `data/encode/bigwig/` | 19 GB, growing | stranded **read-count** bigWigs, 264 files: all of v1 plus the v2 tracks finished so far |
+| `data/encode/bigwig/` | 54 GB | stranded **read-count** bigWigs for all v1 and v2 experiments and controls |
 | `data/encode/peaks/` | 83 MB | IDR thresholded narrowPeaks, including candidates rejected by the peak filter |
-| `data/encode/tmp/` | ~48 GB, transient | BAMs being converted; each task deletes its own |
 | `data/encode/gc_negatives.bed` | small | v1 GC-matched background (143,986 regions) |
+| `data/encode/gc_negatives_v2.bed`, `_v2b.bed` | small | v2 background (222,986 regions, KS 0.097) and the re-matched v2b set |
+| `data/prepared_k562_v2/`, `data/prepared_k562_v2b/` | 5.0 GB each | v2 and v2b per-experiment arrays |
 | `data/genome_grch38/` | 816 MB | genome stored as uint8 codes (memmap), shared by all datasets |
 | `data/prepared_k562_v1/` | 1.3 GB | v1 per-experiment loci, signal and control arrays (uint16 counts) |
-| `data/embeddings/` | 58 MB | ESM-DBP per-residue embeddings, fp16, 49 proteins (v2 adds 174) |
+| `data/embeddings/` | | ESM-DBP per-residue embeddings, fp16, 230 proteins (v1 + v2) |
 | `data/esm_dbp/` | | ESM-DBP checkpoint |
 | `runs/` | 49 MB | checkpoints, logs and evaluation tables |
 
@@ -199,15 +247,14 @@ md5-checked and converted with bpnet-lite's `bam2bw`, which counts read
 downloaded. `bindtrack.prepare` refuses non-integer signal when it stores
 uint16. That fits the multinomial profile loss and the log-count loss.
 
-Filesystem: /gpfs0 is 97% full, with 7.0 TB free. The v2 download keeps at
-most about 150 GB of BAMs on disk at once. `.uv-cache/` (3.3 GB) can be
+Filesystem: /gpfs0 is 98% full, with 4.9 TB free. `.uv-cache/` (3.3 GB) can be
 deleted.
 
 ## 5. How to check progress
 
 ```bash
 squeue -u $USER
-column -t runs/k562_v1_ca7/log.tsv | cut -c1-200          # any sweep run
-ls runs/k562_v1_bpnet/*/eval.tsv | wc -l                   # baselines done (of 49)
-sacct -j 1095430 -X -n --format=State | sort | uniq -c     # v2 download tasks
+column -t runs/k562_v2_ca1357/log.tsv | cut -c1-200        # any run
+ls runs/k562_v2_bpnet/*/eval.tsv | wc -l                   # baselines done (of 223)
+.venv/bin/python scripts/summarize_eval.py runs/k562_v2_film runs/k562_v2_ca1357
 ```
