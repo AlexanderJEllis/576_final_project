@@ -44,6 +44,9 @@ ablation, and `fusion: film` is a pooled-protein baseline.
 | `scripts/reference_bpnet.py` | plain bpnet-lite BPNet on one experiment (per-TF baseline / cross-check) |
 | `bindtrack/attention.py` | attention spread per block/head: entropy, per-position variation, mass on the DNA-binding domain |
 | `scripts/summarize_eval.py` | test results by TF group (train / held-out seen family / held-out new family) and quality flags, vs `nearest`, `shuffle` and per-TF bpnet-lite |
+| `scripts/make_cv_folds.py` | cross-validation folds over TFs: every TF held out once with its whole family (novel) and once with relatives in training (seen) |
+| `scripts/cv_stats.py` | generalization statistics from the CV runs: paired tests vs `nearest`, shuffle, other architectures and per-TF bpnet-lite, with family-level bootstrap intervals |
+| `scripts/make_chimeras.py`, `scripts/swap_test.py` | DBD-swap chimeras and the test of whether predictions follow the swapped DNA-binding domain |
 
 ### Setup
 

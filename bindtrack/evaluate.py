@@ -33,7 +33,7 @@ from .train import load_run
 def nearest_training_protein(bank, cfg, meta):
 	"""Map every protein index to the closest other training-split protein."""
 	from .data import load_index
-	index = load_index(cfg["data"]["prepared_dir"])
+	index = load_index(cfg["data"]["prepared_dir"], cfg["data"]["split_file"])
 	proteins = meta["proteins"]
 	tf_of, train = {}, set()
 	for e in index["experiments"].values():
@@ -93,7 +93,8 @@ def main():
 	for split in ("train", "heldout"):
 		try:
 			ds = MultiTFDataset(d["prepared_dir"], d["genome_dir"], chroms,
-				splits=(split,), jitter=False, reverse_complement=False)
+				splits=(split,), jitter=False, reverse_complement=False,
+				split_file=d["split_file"])
 		except ValueError:
 			continue
 		loader = torch.utils.data.DataLoader(ds, batch_size=args.batch_size,

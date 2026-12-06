@@ -7,7 +7,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=A4500  # Titans (voltml1): too old for this torch build; A40s (largemem): "CUDA unknown error"
 #SBATCH -c 8
-#SBATCH --mem=48G  # below ~40G the data loader thrashes (the 14G hybrid runs went 4-5x slower)
+#SBATCH --mem=76G  # the training set (~290 GB uncompressed uint16) is read through the page cache; at 48G it thrashed (v2b FiLM 139 min/epoch vs 7 at 96G)
 #SBATCH -t 4-00:00:00
 #SBATCH -o logs/%x-%j.out
 

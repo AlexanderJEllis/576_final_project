@@ -18,9 +18,20 @@ import torch
 from .genome import Genome
 
 
-def load_index(prepared_dir):
+def load_index(prepared_dir, split_file=None):
+	"""The prepared index. split_file (TSV with columns name, split) overrides
+	each experiment's train/heldout split, e.g. for cross-validation folds
+	(scripts/make_cv_folds.py); experiments it does not list are dropped."""
 	with open(os.path.join(prepared_dir, "index.json")) as f:
-		return json.load(f)
+		index = json.load(f)
+	if split_file:
+		s = pandas.read_csv(split_file, sep="\t").set_index("name")["split"]
+		bad = set(s) - {"train", "heldout"}
+		if bad:
+			raise ValueError("split must be train/heldout, got {}".format(bad))
+		index["experiments"] = {n: dict(e, split=s[n]) for n, e in
+			index["experiments"].items() if n in s.index}
+	return index
 
 
 def load_protein_embeddings(embedding_dir, proteins):
@@ -39,13 +50,15 @@ class MultiTFDataset(torch.utils.data.Dataset):
 		Which TF split(s) to include.
 	experiments: list[str] or None
 		Restrict to these experiment names.
+	split_file: str or None
+		Override the index's train/heldout splits (see `load_index`).
 	jitter, reverse_complement: bool
 		Augmentation; switch both off for validation and testing.
 	"""
 
 	def __init__(self, prepared_dir, genome_dir, chroms, splits=("train",),
-		experiments=None, jitter=True, reverse_complement=True):
-		self.index = load_index(prepared_dir)
+		experiments=None, jitter=True, reverse_complement=True, split_file=None):
+		self.index = load_index(prepared_dir, split_file)
 		self.prepared_dir = prepared_dir
 		self.genome = Genome(genome_dir)
 		self.in_window = self.index["in_window"]

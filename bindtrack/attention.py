@@ -122,7 +122,8 @@ def main():
 	for split in ("train", "heldout"):
 		try:
 			ds = MultiTFDataset(d["prepared_dir"], d["genome_dir"], d["test_chroms"],
-				splits=(split,), jitter=False, reverse_complement=False)
+				splits=(split,), jitter=False, reverse_complement=False,
+				split_file=d["split_file"])
 		except ValueError:
 			continue
 		rng = numpy.random.default_rng(0)

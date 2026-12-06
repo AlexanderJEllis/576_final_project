@@ -1,0 +1,37 @@
+# Cross-validation fold 4 (metadata/cv/fold4.tsv, scripts/make_cv_folds.py),
+# v2b data. Held out: whole families with no training relative (novel) and
+# single TFs whose family stays in training (seen). Combined model (see k562_v2b_combined_s0).
+
+data:
+  manifest: metadata/manifest_v2.tsv
+  fasta: data/encode/reference/GRCh38_no_alt.fa
+  genome_dir: data/genome_grch38
+  prepared_dir: data/prepared_k562_v2b
+  embedding_dir: data/embeddings
+  in_window: 2114
+  out_window: 1000
+  max_jitter: 128
+  summits: true
+  use_controls: true
+  exclusion_lists: [data/encode/reference/blacklist.bed.gz]
+  background_negatives: data/encode/gc_negatives_v2b.bed
+  background_negatives_per_experiment: 20000
+  other_tf_negatives: 10000
+  signal_dtype: uint16
+  validation_chroms: [chr8, chr10]
+  test_chroms: [chr1, chr3, chr6]
+  protein_region: dbd
+  dbd_table: metadata/protein_dbd.tsv
+  dbd_flank: 20
+  split_file: metadata/cv/fold4.tsv
+model:
+  n_filters: 128
+  n_layers: 8
+  fusion: crossfilm
+  fusion_after: [3, 5, 7]
+  d_model: 128
+  n_heads: 4
+  query_pool: 4
+train: {run_dir: runs/cv/combined_f4, batch_size: 64, lr: 0.001, max_epochs: 80, early_stopping: 10, negative_ratio: 0.333,
+  peaks_per_experiment_per_epoch: 4000, count_loss_weight: auto, dtype: bfloat16, device: cuda, num_workers: 8,
+  max_valid_examples_per_experiment: 1000, residue_dropout: 0.1}

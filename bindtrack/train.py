@@ -99,11 +99,11 @@ def main():
 
 	train_ds = MultiTFDataset(d["prepared_dir"], d["genome_dir"],
 		d["training_chroms"], splits=("train",), experiments=t["experiments"],
-		jitter=True,
+		jitter=True, split_file=d["split_file"],
 		reverse_complement=t["reverse_complement"])
 	valid_full = MultiTFDataset(d["prepared_dir"], d["genome_dir"],
 		d["validation_chroms"], splits=("train",), experiments=t["experiments"],
-		jitter=False,
+		jitter=False, split_file=d["split_file"],
 		reverse_complement=False)
 	valid_ds = fixed_subset(valid_full, t["max_valid_examples_per_experiment"],
 		t["negative_ratio"], seed=t["seed"])

@@ -1,6 +1,6 @@
 # BindTrack: progress summary
 
-As of 2026-12-02. This is the short version for the team. The full record
+As of 2026-12-06. This is the short version for the team. The full record
 (every run, job, data filter and file) is in
 [`experiment_status.md`](experiment_status.md). Per-TF result tables are in
 [`results/`](results/). The interactive explainer of the fusion blocks is
@@ -62,50 +62,69 @@ All numbers are medians over TFs on the test chromosomes.
 | cross-attention, 4 blocks | 0.905 | 0.610 | **0.837** | 0.456 |
 | per-TF bpnet-lite (37 separate models) | 0.923 | 0.604 | | |
 
-### 3.2 v2 (223 TFs): FiLM vs no protein
+### 3.2 v2 (223 TFs): architecture refinement
 
 auPRC is not comparable between v1 and v2, because the negatives differ.
+Validation loss is on the validation chromosomes (lower is better); the
+other columns are test-chromosome medians over the 166 training TFs. The
+last column is the median paired gap to a bpnet-lite model trained on each
+TF alone.
 
-Paired per TF, FiLM minus no-protein; in brackets, the share of TFs where FiLM
-is better:
+| model | valid loss | auPRC | count r (peaks) | auPRC vs per-TF bpnet-lite |
+|---|---|---|---|---|
+| no protein | 785.0 | 0.644 | 0.475 | −0.096 |
+| FiLM (start) | 710.9 | 0.744 | 0.645 | −0.012 |
+| FiLM, 128 filters | 700.7 | 0.750 | 0.662 | −0.007 |
+| FiLM, DBD only | 698.7 | 0.765 | 0.661 | −0.002 |
+| cross-attention, 4 blocks | 705.1 | test eval running | | |
+| hybrid, 4 blocks | 689.7 | test eval running | | |
+| **hybrid, 3 blocks, queries pooled by 4** | **687.3** | **0.775** | **0.699** | **+0.010** |
+| hybrid pooled, DBD only | 687.2 | 0.772 | 0.697 | +0.009 |
 
-| TF group | peak auPRC | count r at peaks | profile r |
-|---|---|---|---|
-| train (166) | +0.085 (98%) | +0.159 (100%) | +0.080 (99%) |
-| held-out, seen family (43) | +0.016 (70%) | +0.083 (77%) | +0.005 (51%) |
-| held-out, new family (14) | +0.019 (57%) | +0.084 (93%) | +0.004 (57%) |
+The hybrid ("crossfilm": attention over residues turned into a per-position
+FiLM scale and shift) is the best architecture. With it, one model matches
+or beats 166 per-TF models on their own TFs. Pooling attention queries by 4
+costs nothing. v1 shows the same order (valid loss: hybrid 574.4, FiLM
+579.9, cross-attention 584.8).
 
-Own protein minus `nearest` (auPRC):
+### 3.3 Does the model read new proteins?
 
-| TF group | v1 FiLM | v2 FiLM |
+Own protein minus `nearest` (the most similar training TF's protein), on
+held-out TFs from families with no training member (14 TFs). Paired
+Wilcoxon p-values.
+
+| model | auPRC | count r (peaks) |
 |---|---|---|
-| train | +0.099 | +0.049 |
-| held-out | about 0 | about 0 |
+| FiLM (full protein) | +0.003 (p = 0.95) | −0.011 |
+| FiLM, 128 filters | −0.004 | +0.002 |
+| hybrid pooled (full protein) | +0.004 (p = 0.33) | +0.002 |
+| FiLM, DBD only | +0.017 (p = 0.10), 71% of TFs | +0.021 (p = 0.10) |
+| **hybrid pooled, DBD only** | **+0.023 (p = 0.04)**, 64% | **+0.022 (p = 0.03)** |
 
-### 3.3 What this means
+Against the no-protein model, every conditioned model helps held-out TFs,
+mostly in binding strength (count r +0.08 to +0.13, p < 0.001) and less in
+peak calling (auPRC +0.02 to +0.03).
+
+### 3.4 What this means
 
 1. **The protein input is used.** Conditioned models beat the no-protein
    model by about 0.1 auPRC on training TFs. A random protein removes most of
    that gain.
-2. **One model matches many per-TF models on training TFs.** v1 FiLM
-   (0.909) matches 37 separate bpnet-lite models (0.923); the median paired
-   gap is +0.001.
-3. **Transfer to held-out TFs is a nearest-neighbour lookup.** A held-out
-   TF's own protein does no better than the most similar training TF's
-   protein, in v1 and v2, for FiLM and cross-attention alike.
-   - What does transfer is mostly binding *strength* (count r +0.08), not
-     *where* it binds (auPRC and profile shape about +0.01).
-4. **Cross-attention does not read the DNA-binding domain.** The sharp heads
-   put about 98% of their weight on a single residue, usually outside the
-   annotated DBD. The remaining heads are near uniform.
-5. **v2 is harder per TF.** On the 36 TFs in both datasets, profile r drops
-   from 0.623 to 0.571. The same 64-filter trunk now serves 166 TFs, which
-   suggests a capacity limit.
+2. **One model now beats many per-TF models on training TFs** (hybrid pooled:
+   +0.010 auPRC, +0.008 count r over 166 separate bpnet-lite models).
+3. **With full-length proteins, transfer is a nearest-neighbour lookup.** A
+   held-out TF's own protein does no better than its closest training
+   relative's, for FiLM, cross-attention and the hybrid alike.
+4. **Cropping to the DNA-binding domain gives the first sign of sequence
+   reading** on new families (+0.02 over `nearest`, p ≈ 0.04). With 14 TFs
+   and one seed this is preliminary; the cross-validation below is the test.
+   In the DBD runs attention mass on DBD residues rises from 14–23% to 32–63%.
+5. **Capacity matters.** The 128-filter trunk helps FiLM (valid loss 710.9
+   to 700.7); on the 36 TFs shared with v1, v2 FiLM's profile r was lower
+   (0.571 vs 0.623).
 6. **Data quality strata.** Low-read-depth experiments score higher, not
    lower. Tagged constructs score lower than endogenous antibodies (auPRC
    0.675 vs 0.801).
-7. **FiLM vs attention so far.** FiLM is the best or tied on most metrics
-   and is about 10x cheaper per epoch than cross-attention.
 
 ## 4. Fixes and changes made along the way
 
@@ -115,39 +134,52 @@ matching 223k peaks. `scripts/make_negatives.py --stride 529` uses
 overlapping candidate windows, which brings KS down to 0.0076. Those
 negatives are the v2b dataset.
 
-**New model options,** aimed at forcing real sequence reading (all off by
-default):
+**New model options** (all off by default):
 
+- `model.fusion: crossfilm` (hybrid) and `model.query_pool`: attention once
+  per k DNA positions.
 - `data.protein_region: dbd`: keep only DBD residues ±20.
 - `train.residue_dropout`: randomly hide residues during training.
-- `model.query_pool`: cheaper attention, computed once per k DNA positions.
+- `data.split_file`: override the train/held-out split (cross-validation).
 
-**Compute.** Training jobs need 48 GB RAM; at 14 GB the data loader thrashed.
-Only the A4500 GPUs work with our torch build: the Titans are too old, and the
-A40s fail with "CUDA unknown error".
+**Compute.** The training data are about 290 GB of uint16 arrays (5 GB on
+disk thanks to GPFS compression), read at random through the page cache.
+Jobs capped at 48 GB thrashed (2.3 h per epoch instead of 7 min), so training
+now asks for 76 GB. Only the A4500 GPUs work with our torch build: the Titans
+are too old, and the A40s fail with "CUDA unknown error".
 
-## 5. Running now / next
+## 5. Next iteration (submitted 2026-12-06)
 
-**Running:**
+Goal: a refined architecture, better results, and statistics on
+generalization within families and to new families that do not rest on 14
+TFs.
 
-- v2 cross-attention (4 blocks), about 1 day in.
-- v2 hybrid.
-- v1 hybrid.
-- v2 hybrid with pooled queries.
+1. **Combined model** (`configs/k562_v2b_combined_s*.yaml`): hybrid with
+   pooled queries + DBD only + residue dropout + 128-filter trunk, on v2b
+   negatives, 3 seeds. FiLM on v2b restarted with enough memory.
+2. **Seed replicates** of FiLM-DBD and hybrid-DBD (seeds 1, 2) to check the
+   DBD result on the standard split.
+3. **5-fold cross-validation over TFs** (`scripts/make_cv_folds.py`,
+   `metadata/cv/`, `configs/cv/`). Every TF is held out twice:
+   - *novel*: in the fold that holds out its whole family (families linked
+     by multi-family TFs go together): 131 evaluations, 39 family groups;
+   - *seen*: in another fold, while relatives stay in training: 208
+     evaluations.
+   - C2H2 zinc fingers (90 TFs) get only seen folds; holding them all out
+     would unbalance the folds. Since each zinc finger binds its own motif,
+     "seen family" is still a hard test for them, reported separately.
 
-**Queued:**
+   Each fold trains the combined model, FiLM (the starting architecture) and
+   no protein (155 training TFs each). `scripts/cv_stats.py` reports, per
+   group, own protein vs `nearest`, vs shuffle, vs FiLM, vs no protein and vs
+   per-TF bpnet-lite (rerun on v2b), with Wilcoxon p-values and 95% bootstrap
+   intervals that resample whole families.
+4. **DBD-swap test** (`scripts/make_chimeras.py`, `scripts/swap_test.py`):
+   30 pairs of well-predicted training TFs from different families; each
+   chimera is one TF carrying the other's DNA-binding region (60 chimeras,
+   embedded with ESM-DBP). If predictions move toward the TF whose DBD the
+   chimera carries, the model reads the binding domain rather than
+   recognising the rest of the protein. Run on full-length and DBD-only models.
 
-- v2 hybrid and v2 FiLM on DBD residues only, with residue dropout.
-- v2 FiLM with a 2x wider trunk (128 filters).
-- FiLM on v2b (fixed negatives).
-- Per-TF bpnet-lite baselines for all 223 v2 TFs.
-
-**The key number to watch** is own-protein minus `nearest` on held-out
-new-family TFs. A clearly positive value from the DBD-only runs would be the
-first evidence that the model reads the protein sequence rather than looking
-up a similar TF.
-
-**Open items:**
-
-- Mutated-DBD augmentation (not run).
-- Rerun the best fusion on v2b if the fixed negatives change FiLM's numbers.
+Expected compute: about 25 training runs on the 4–6 usable A4500s, roughly
+3–4 days; all at low priority behind the group's other GPU work.

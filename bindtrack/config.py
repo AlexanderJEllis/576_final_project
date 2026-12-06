@@ -16,6 +16,9 @@ DEFAULTS = {
 		"protein_region": "full",
 		"dbd_table": "metadata/protein_dbd.tsv",
 		"dbd_flank": 20,
+		# TSV (name, split) overriding the prepared index's train/heldout
+		# split, e.g. a cross-validation fold (scripts/make_cv_folds.py).
+		"split_file": None,
 		"in_window": 2114,
 		"out_window": 1000,
 		"max_jitter": 128,

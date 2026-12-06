@@ -165,3 +165,16 @@ def test_bank_regions_and_residue_dropout(tmp_path):
 	bank.eval()
 	_, m_eval = bank(torch.tensor([0, 1]))
 	assert m_eval.sum(1).tolist() == [9, 9]
+
+
+def test_split_file_override(tmp_path):
+	import json
+	from bindtrack.data import load_index
+	idx = {"experiments": {"a": {"split": "train"}, "b": {"split": "heldout"},
+		"c": {"split": "train"}}}
+	(tmp_path / "index.json").write_text(json.dumps(idx))
+	(tmp_path / "split.tsv").write_text("name\tsplit\na\theldout\nb\ttrain\n")
+	out = load_index(str(tmp_path), str(tmp_path / "split.tsv"))
+	assert {n: e["split"] for n, e in out["experiments"].items()} == \
+		{"a": "heldout", "b": "train"}
+	assert load_index(str(tmp_path))["experiments"]["c"]["split"] == "train"
