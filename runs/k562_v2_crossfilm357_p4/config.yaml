@@ -1,0 +1,33 @@
+# v2 (223 TFs, configs/k562_v2.yaml data), up to 80 epochs, early stopping 10.
+# Cheaper hybrid: no block after layer 1 (receptive field 33 bp), and DNA
+# queries pooled in windows of 4 positions. Compare with k562_v2_crossfilm1357.
+
+data:
+  manifest: metadata/manifest_v2.tsv
+  fasta: data/encode/reference/GRCh38_no_alt.fa
+  genome_dir: data/genome_grch38
+  prepared_dir: data/prepared_k562_v2
+  embedding_dir: data/embeddings
+  in_window: 2114
+  out_window: 1000
+  max_jitter: 128
+  summits: true
+  use_controls: true
+  exclusion_lists: [data/encode/reference/blacklist.bed.gz]
+  background_negatives: data/encode/gc_negatives_v2.bed
+  background_negatives_per_experiment: 20000
+  other_tf_negatives: 10000
+  signal_dtype: uint16
+  validation_chroms: [chr8, chr10]
+  test_chroms: [chr1, chr3, chr6]
+model:
+  n_filters: 64
+  n_layers: 8
+  fusion: crossfilm
+  fusion_after: [3, 5, 7]
+  d_model: 128
+  n_heads: 4
+  query_pool: 4
+train: {run_dir: runs/k562_v2_crossfilm357_p4, batch_size: 64, lr: 0.001, max_epochs: 80,
+  early_stopping: 10, negative_ratio: 0.333, peaks_per_experiment_per_epoch: 4000,
+  count_loss_weight: auto, dtype: bfloat16, device: cuda, num_workers: 8, max_valid_examples_per_experiment: 1000}
