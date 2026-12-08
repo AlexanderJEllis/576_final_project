@@ -1,0 +1,64 @@
+BindTrack: preliminary results for the abstract
+(as of 2026-12-06; all numbers from the v2 dataset: 223 K562 ENCODE TF ChIP-seq
+experiments, 166 training TFs, 57 held-out TFs, test chromosomes chr1/3/6)
+
+SUGGESTED ABSTRACT SENTENCE
+---------------------------
+Fill-in for the poster blank ("Preliminary results show ____."):
+  "Preliminary results show that a single BindTrack model trained on 166
+  TFs predicts their binding as accurately as 166 separately trained
+  single-TF models, with early evidence of generalization to TFs from
+  protein families absent from training."
+
+Note on panel 2c: the "Works on unseen TFs" check for BindTrack is our goal,
+and the evidence so far is preliminary (see point 4 and the caveats below).
+
+Short version:
+  "Preliminary results show that a single protein-conditioned model matches
+  166 TF-specific BPNet models on the TFs it was trained on, and that
+  restricting the protein input to its DNA-binding domain gives early
+  evidence of generalization to TFs from protein families never seen in
+  training."
+
+Version with numbers:
+  "Preliminary results show that a single protein-conditioned model matches
+  166 TF-specific BPNet models on the TFs it was trained on (median peak
+  auPRC 0.775 vs 0.772), and that restricting the protein input to its
+  DNA-binding domain improves predictions for TFs from unseen protein
+  families beyond what the most similar training TF's protein provides
+  (+0.023 auPRC, p = 0.04)."
+
+KEY NUMBERS (so the results section can match the abstract)
+-----------------------------------------------------------
+1. Protein conditioning helps. On training TFs, no protein: median auPRC
+   0.644; FiLM (pooled protein): 0.744; best model (hybrid attention-FiLM,
+   "crossfilm"): 0.775.
+
+2. One model is as good as many per-TF models. The best model vs a
+   separately trained bpnet-lite model for each of the 166 training TFs:
+   median paired difference +0.010 auPRC and +0.008 count correlation.
+
+3. The model uses the protein. Giving it a random TF's protein drops
+   training-TF auPRC by about 0.16 (FiLM).
+
+4. Generalization to new proteins. Control: give a held-out TF the protein
+   of its most similar training TF ("nearest relative").
+   - With full-length proteins, the TF's own protein does no better than its
+     nearest relative's (about +0.00), i.e. the model looks up a similar TF.
+   - Restricting the protein to its DNA-binding domain (+/-20 residues):
+     the TF's own protein beats its nearest relative on held-out TFs from
+     unseen families: +0.023 auPRC (p = 0.04) and +0.022 count correlation
+     (p = 0.03), 14 TFs.
+   - Compared with no protein, held-out TFs gain mostly in binding strength
+     (count correlation +0.08 to +0.13, p < 0.001).
+
+CAVEATS (please keep the wording "preliminary")
+------------------------------------------------
+- Point 4 rests on 14 held-out TFs and one training run. A 5-fold
+  cross-validation (131 new-family and 208 seen-family evaluations) and
+  replicate runs are training now; final numbers may change.
+- auPRC depends on the negative set; these numbers use the v2 negatives.
+  Runs on re-matched GC negatives (v2b) are also in progress.
+
+Source: docs/progress_summary.md and docs/experiment_status.md in the GitHub
+repo (Tectonius/576_final_project).

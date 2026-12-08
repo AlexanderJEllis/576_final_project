@@ -47,6 +47,7 @@ ablation, and `fusion: film` is a pooled-protein baseline.
 | `scripts/make_cv_folds.py` | cross-validation folds over TFs: every TF held out once with its whole family (novel) and once with relatives in training (seen) |
 | `scripts/cv_stats.py` | generalization statistics from the CV runs: paired tests vs `nearest`, shuffle, other architectures and per-TF bpnet-lite, with family-level bootstrap intervals |
 | `scripts/make_chimeras.py`, `scripts/swap_test.py` | DBD-swap chimeras and the test of whether predictions follow the swapped DNA-binding domain |
+| `scripts/plot_figures.py` | poster figures into `docs/figures/` (PNG + PDF, each with the plotted numbers as a TSV); see `docs/figures/README.md` for captions |
 
 ### Setup
 
