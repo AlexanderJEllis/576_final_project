@@ -104,6 +104,6 @@ it has to be corrected wherever it was originally drawn.
 - `IEEEtran.cls` — the official IEEE class that `ieeeconf.cls` wraps.
 - `build/` — build output. Not tracked.
 
-There is no `refs.bib`. The six references are written out in a
-`thebibliography` block at the bottom of the document. `IEEEtran.bst` is not
-needed and is not tracked.
+There is no `refs.bib` and no BibTeX step. The six references are written out
+in a `thebibliography` block at the bottom of the document, so there is nothing
+to install or upload for them.
