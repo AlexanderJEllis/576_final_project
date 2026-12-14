@@ -1,0 +1,8 @@
+component	shape
+DNA input	4 x 2114
+initial conv	k=21, 64 filters
+dilated residual layers	8, d=2..256
+fusion blocks after layers	3, 5, 7
+protein embeddings	T x 1280 (ESM-DBP)
+profile output	2 x 1000
+count output	1

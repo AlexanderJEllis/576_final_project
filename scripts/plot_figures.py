@@ -16,6 +16,8 @@ to track. Where runs/k562_v2_bpnet is absent both are redrawn from the .tsv
 saved beside them, so the figures can be restyled anywhere the repo is checked
 out; the other three are computed from the tracked eval tables.
 
+  fig0_model          the architecture: DNA trunk, where the protein enters,
+                      and the two output heads. A schematic, not measured.
   fig1_architecture   test auPRC on training TFs for each fusion variant,
                       against the per-TF bpnet-lite baseline
   fig2_generalization cross-validated gain from the TF's own protein over the
@@ -142,6 +144,125 @@ def bar_labels(ax, bars, values, fmt="%.3f", pad=0.004):
 	for b, v in zip(bars, values):
 		ax.text(b.get_x() + b.get_width() / 2, v + pad, fmt % v,
 			ha="center", va="bottom", fontsize=fs(8), color=INK)
+
+
+# ----------------------------------------------------------------- figure 0
+
+def _box(ax, x, y, w, h, text, fc="white", ec=None, lw=1.0, fontsize=7.5,
+	weight="normal", color=None, pad=0.02):
+	"""A rounded box with centred text, in the 0-100 schematic coordinates."""
+	from matplotlib.patches import FancyBboxPatch
+	ec = ec or INK2
+	ax.add_patch(FancyBboxPatch((x, y), w, h,
+		boxstyle="round,pad=%g,rounding_size=1.2" % pad, facecolor=fc,
+		edgecolor=ec, linewidth=fs(lw), zorder=3,
+		mutation_aspect=0.45))
+	ax.text(x + w / 2, y + h / 2, text, ha="center", va="center",
+		fontsize=fs(fontsize), color=color or INK, weight=weight,
+		linespacing=1.35, zorder=4)
+
+
+def _arrow(ax, x0, y0, x1, y1, color=None, lw=1.0, style="-|>"):
+	from matplotlib.patches import FancyArrowPatch
+	ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle=style,
+		mutation_scale=fs(9), color=color or INK2, linewidth=fs(lw),
+		shrinkA=0, shrinkB=0, zorder=2))
+
+
+def fig_model(out_dir, formats):
+	"""The architecture schematic: what goes in, where the protein enters, and
+	what comes out. Nothing here is measured, so the sidecar table records the
+	shapes the figure asserts, which is what a caption needs checking against.
+
+	Unlike the data figures this one is drawn in fixed schematic coordinates,
+	so its type has to keep a fixed ratio to its boxes: it is always drawn at
+	scale 1 and enlarged as a whole, --font-scale notwithstanding."""
+	global FONT_SCALE
+	outer, FONT_SCALE = FONT_SCALE, 1.0
+	try:
+		return _fig_model(out_dir, formats)
+	finally:
+		FONT_SCALE = outer
+
+
+def _fig_model(out_dir, formats):
+	fig, ax = plt.subplots(figsize=(7.2, 3.0))
+	ax.set_xlim(0, 100)
+	ax.set_ylim(0, 100)
+	ax.axis("off")
+
+	# The three layers the protein reaches, and where their slabs sit. The
+	# protein row is centred on the middle one so the fan-out is symmetric.
+	FUSE = [3, 5, 7]
+	x0, w, gap = 44.5, 2.9, 0.9
+	centre = lambda i: x0 + i * (w + gap) + w / 2
+	stack_end = x0 + 7 * (w + gap) + w
+	bus_l, bus_r = centre(FUSE[0]), centre(FUSE[-1])
+	bus_mid, bus_y = (bus_l + bus_r) / 2, 66.0
+
+	# -- protein path, along the top, ending above the fusion fan-out
+	_box(ax, 1, 74, 18, 15, "TF amino acid\nsequence", fc="#f4f8fe", ec=BLUE)
+	_arrow(ax, 19.4, 81.5, 23.6, 81.5)
+	_box(ax, 24, 74, 18, 15, "ESM-DBP\n(precomputed)", fc="#f4f8fe", ec=BLUE)
+	_arrow(ax, 42.4, 81.5, 51.9, 81.5)
+	# Centred on the fan-out below it, and wide enough for its longest line.
+	_box(ax, bus_mid - 12.7, 74, 25.4, 15,
+		"per-residue embeddings\n$T \\times 1{,}280$", fc="#f4f8fe", ec=BLUE)
+
+	# -- the fan-out: one stub down to a bus, three drops into the trunk
+	ax.plot([bus_mid, bus_mid], [74, bus_y], color=AQUA, lw=fs(1.1), zorder=2)
+	ax.plot([bus_l, bus_r], [bus_y, bus_y], color=AQUA, lw=fs(1.1), zorder=2)
+	for i in FUSE:
+		_arrow(ax, centre(i), bus_y, centre(i), 41.8, color=AQUA, lw=1.1)
+	ax.text(bus_l - 2.0, bus_y, "fusion\nblocks", ha="right", va="center",
+		fontsize=fs(7.5), color=AQUA, weight="bold", linespacing=1.3)
+
+	# -- DNA path, along the bottom
+	_box(ax, 1, 26, 17, 15, "one-hot DNA\n$4 \\times 2{,}114$ bp",
+		fc="#fdf4ee", ec=ORANGE)
+	_arrow(ax, 18.4, 33.5, 22.6, 33.5)
+	_box(ax, 23, 26, 17, 15, "iconv\n$k{=}21$, 64 filters", fc="#fdf4ee",
+		ec=ORANGE)
+	_arrow(ax, 40.4, 33.5, 43.6, 33.5)
+	for i in range(8):
+		fused = i in FUSE
+		_box(ax, x0 + i * (w + gap), 26, w, 15, "",
+			fc=AQUA if fused else "#eef1f4", ec=AQUA if fused else INK2,
+			lw=0.8, pad=0.01)
+		ax.text(centre(i), 33.5, "L%d" % i, ha="center", va="center",
+			fontsize=fs(6.5), color="white" if fused else INK2, zorder=5)
+	ax.text((x0 + stack_end) / 2, 22.5,
+		"8 dilated residual layers, $d = 2 \\ldots 256$",
+		ha="center", va="top", fontsize=fs(7), color=INK2)
+
+	# -- heads
+	_arrow(ax, stack_end + 0.4, 33.5, stack_end + 3.6, 40.0)
+	_arrow(ax, stack_end + 0.4, 33.5, stack_end + 3.6, 27.0)
+	_box(ax, stack_end + 4, 38, 21, 11,
+		"profile head\n$2 \\times 1{,}000$ bp", fc="#fdf4ee", ec=ORANGE,
+		fontsize=7)
+	_box(ax, stack_end + 4, 21, 21, 11, "count head\nscalar", fc="#fdf4ee",
+		ec=ORANGE, fontsize=7)
+
+	# -- what a fusion block does, stated once
+	ax.plot([4, 96], [13.5, 13.5], color=GRID, lw=fs(0.8), zorder=1)
+	ax.text(50, 7.5,
+		"fusion block (hybrid): each DNA position attends over the residues, "
+		"giving a per-position scale and shift   "
+		"$h \\leftarrow h\\,(1+\\gamma_{\\mathrm{pos}}) + "
+		"\\beta_{\\mathrm{pos}}$",
+		ha="center", va="center", fontsize=fs(7), color=INK)
+
+	t = pandas.DataFrame([
+		{"component": "DNA input", "shape": "4 x 2114"},
+		{"component": "initial conv", "shape": "k=21, 64 filters"},
+		{"component": "dilated residual layers", "shape": "8, d=2..256"},
+		{"component": "fusion blocks after layers", "shape": "3, 5, 7"},
+		{"component": "protein embeddings", "shape": "T x 1280 (ESM-DBP)"},
+		{"component": "profile output", "shape": "2 x 1000"},
+		{"component": "count output", "shape": "1"}])
+	save(fig, t, out_dir, "fig0_model", formats)
+	return t
 
 
 # ----------------------------------------------------------------- figure 1
@@ -433,6 +554,7 @@ def main():
 
 	os.makedirs(args.out_dir, exist_ok=True)
 	style(args.font_scale)
+	fig_model(args.out_dir, args.formats)
 	fig_architecture(args.out_dir, args.formats)
 	fig_generalization(args.out_dir, args.formats, args.cv_arch)
 	fig_swap(args.out_dir, args.formats)

@@ -8,6 +8,20 @@ numbers plotted, so a caption can be checked without rerunning anything.
 All test metrics are on held-out chromosomes (chr1, chr3, chr6), K562, v2
 selection: 223 ChIP-seq experiments, 166 TFs trained on, 57 held out.
 
+## fig0_model — architecture schematic
+
+**What goes in, where the protein enters, and what comes out.** A diagram, not
+a measurement: the `.tsv` beside it lists the shapes the figure asserts, so a
+caption can be checked against it. Drawn full-width (7.2 x 3.0 in), for a
+two-column `figure*`.
+
+Unlike the data figures it is laid out in fixed schematic coordinates, so its
+type keeps a fixed ratio to its boxes: `fig_model` always draws at scale 1 and
+ignores `--font-scale`, and the whole figure is enlarged instead.
+
+> Note the naming: `fig1_architecture` below is the fusion **ablation**, not an
+> architecture diagram. `fig0_model` is the diagram.
+
 ## fig1_architecture — fusion ablation
 
 **Median peak auPRC over the 166 training TFs for each way of injecting the
