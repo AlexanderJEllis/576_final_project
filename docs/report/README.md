@@ -63,14 +63,6 @@ All four will not fit. Two is realistic, or pair `fig5_attention` with
 Note `fig1_architecture.pdf` is the fusion **ablation**, not an architecture
 diagram, despite the name. The diagram is `fig0_model.pdf`.
 
-## Known problem with Fig. 1
-
-Panel (c) credits TransBind to "Talukder et al. 2025". Reference [4] is Basnet
-and Cheng, 2026, which is what the Word file's comments specified and what the
-project's own GitHub repository says. The figure and the bibliography disagree
-about who wrote it. The figure is a raster image lifted out of the `.docx`, so
-it has to be corrected wherever it was originally drawn.
-
 ## The other files
 
 - `experimentation_and_results.tex` — not part of the build. An earlier, longer
