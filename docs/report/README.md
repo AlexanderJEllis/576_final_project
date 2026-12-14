@@ -23,25 +23,6 @@ leaves the PDF in `build/`. It prints the page count and warns about the two
 mistakes that compile without erroring: a figure reference pointing at nothing,
 and text running past the margin.
 
-## If you have not used LaTeX before
-
-Two things matter; the rest you can pick up as you go.
-
-**Never type a figure number or a citation number.** Give a figure a name with
-`\label{fig:something}` and refer to it with `\cref{fig:something}`. Cite a
-paper with `\cite{avsec2021}`. LaTeX works out that these are "Fig. 3" and "[3]"
-when it builds, and renumbers everything when figures move. Typing `Figure 3`
-by hand is how a paper ends up saying "see Figure 3" about the wrong figure.
-
-**Figures do not stay where you put them.** `\begin{figure}` means "this is a
-figure, place it near here", not "place it here". LaTeX slides it to the top of
-the current or next page so it does not get split across a page break. This is
-correct behaviour, it will look wrong at first, and you should not fight it.
-
-Formatting is not your problem. `\documentclass{ieeeconf}` on line 18 owns the
-margins, the two columns, the fonts and the heading styles. That one line is
-what makes it IEEE format.
-
 ## What is left to write
 
 | where | what |
