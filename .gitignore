@@ -248,3 +248,5 @@ configs/toy*.yaml
 .claude/
 .idea
 .vscode
+# macOS Finder metadata
+.DS_Store
