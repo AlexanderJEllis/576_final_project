@@ -250,3 +250,5 @@ configs/toy*.yaml
 .vscode
 # macOS Finder metadata
 .DS_Store
+# LaTeX build output from docs/report/build.sh
+docs/report/build/
