@@ -1,0 +1,387 @@
+% ---------------------------------------------------------------------------
+% BindTrack final report: Experimentation/Model and Results.
+% Draft for IEEE conference format (\documentclass[conference]{IEEEtran}).
+% Figures are the PDFs in docs/figures/; copy them next to the .tex or adjust
+% \graphicspath. Every number here comes from the .tsv beside each figure.
+% ---------------------------------------------------------------------------
+
+\section{Experimentation and Model}
+
+\subsection{Dataset Construction}
+
+All data are ChIP-seq experiments in the K562 human cell line from the ENCODE
+Project. We built two successive selections. The pilot set (v1) was 49
+experiments hand-picked to span eight DNA-binding-domain (DBD) families. The
+full set (v2) is every K562 TF ChIP-seq experiment that passes an automated
+quality filter: no ERROR or NOT\_COMPLIANT ENCODE audit and no borderline
+replicate-concordance warning, at least two biological replicates, a control
+experiment with filtered alignments, at least 2{,}000 IDR-thresholded peaks on
+chr1--22/X, and a target listed as a transcription factor in the Human TFs
+database \cite{lambert2018}. Where a TF had several qualifying experiments we
+kept one, preferring an endogenous antibody over a tagged construct and
+greater sequencing depth over less. This yields 223 experiments covering 223
+distinct TFs, of which 166 are used for training and 57 are held out.
+
+Two choices in this pipeline matter for what the model can learn. First,
+\emph{signal is read counts, not fold change.} Every track is generated from
+ENCODE's filtered, deduplicated alignments by counting read 5$'$ ends per
+strand; ENCODE's processed fold-change and $p$-value tracks are never used.
+Integer counts are what the multinomial profile loss and the log-count
+regression loss assume, and using a ratio track would silently violate both.
+Second, we deliberately retained the 59 experiments flagged ``low read
+depth.'' Excluding them would have removed most ENCODE2-era K562 data,
+including GATA1, REST and MYC. We recorded the flag and analysed its effect
+separately (Section~V-F).
+
+Protein sequences are reviewed Swiss-Prot canonical isoforms. Each TF is
+resolved independently by Ensembl gene ID and by gene symbol and the two must
+agree; this holds for 222 of 223. Fragments, sequences with non-standard
+residues, and entries with evidence weaker than transcript level are rejected.
+All 223 proteins have evidence at the protein level. Per-residue embeddings
+(1{,}280-dimensional) come from ESM-DBP \cite{esmdbp}, an ESM2-650M variant
+domain-adapted to DNA-binding proteins.
+
+Held-out TFs are split by DBD family so that eight held-out families have no
+training member at all. This distinction --- whether a held-out TF has a
+relative in training --- is the axis along which the central result of this
+work is measured.
+
+\subsection{Dataset Modifications and Augmentations}
+
+\textbf{Negative sampling, and a defect we had to repair.} Peaks are scored
+against GC-matched background regions plus other TFs' peaks. Our first v2
+negative set was generated with the standard tiling approach, which partitions
+the genome into non-overlapping 2{,}114\,bp windows and draws GC-matched
+windows from that pool. Matching 223{,}000 peaks at once exhausted the pool:
+every GC bin above 0.54 ran short and was backfilled from lower bins, leaving
+a Kolmogorov--Smirnov statistic of 0.097 between peak and background GC
+content. Because auPRC is computed by ranking peaks against these negatives, a
+model could score well partly by detecting GC content. We rewrote the sampler
+to draw candidate windows every 529\,bp, allowing chosen windows to overlap by
+up to half a window, which roughly doubles the supply of high-GC candidates
+and reduces the KS statistic to 0.0076. The repaired set (v2b) underlies all
+cross-validation results.
+
+\textbf{Augmentation.} Peak examples receive uniform positional jitter of up
+to $\pm128$\,bp, and every example is reverse-complemented with probability
+0.5 (flipping the one-hot sequence, the control tracks and both signal strands
+along the position and strand axes).
+
+\textbf{Protein-side modifications.} Three were introduced as experimental
+conditions rather than defaults. \emph{DBD cropping} restricts the protein
+representation to UniProt-annotated DNA-binding-domain residues plus 20
+flanking residues on each side; 206 of 223 v2 proteins are cropped, to a mean
+of 242 residues, and the 17 without an annotation remain whole.
+\emph{Residue dropout} hides each residue with fixed probability during
+training so that no single residue can identify the protein.
+\emph{Chimeric proteins} are synthesised for the causal test of
+Section~V-D: for a pair of TFs $(A,B)$ from different families, we construct
+$A{\leftarrow}B$ by replacing the span from $A$'s first to last annotated DBD
+residue with the corresponding span of $B$, and embed the result with ESM-DBP
+exactly as for a natural protein. Thirty pairs yield 60 chimeras, none of
+which exists in nature.
+
+\subsection{Model}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig0_model.pdf}
+  \caption{BindTrack model architecture. Genomic DNA is processed through a
+  dilated residual convolutional network, while the TF amino acid sequence is
+  represented by precomputed ESM-DBP per-residue embeddings. Protein
+  information is integrated into the DNA representation by fusion blocks
+  inserted after dilated layers 3, 5 and 7, in which each DNA position attends
+  over the residues to produce a per-position scale and shift. Separate
+  profile and count heads generate the quantitative base-resolution ChIP-seq
+  prediction.}
+  \label{fig:model}
+\end{figure*}
+
+The DNA pathway is the BPNet architecture \cite{avsec2021} as implemented in
+bpnet-lite: eight dilated residual convolution layers over a 2{,}114\,bp
+one-hot window, producing a 1{,}000\,bp stranded base-resolution profile and a
+scalar total count. We hold this trunk unchanged and insert \emph{fusion
+blocks} between dilated layers (Fig.~\ref{fig:model}), each of which injects the protein embedding
+into the DNA representation. Four designs were implemented:
+
+\begin{itemize}
+  \item \textbf{none} --- the protein is ignored. This is the
+    protein-agnostic ablation and the lower bound.
+  \item \textbf{FiLM} --- the per-residue embeddings are masked-mean-pooled to
+    one vector, which produces a per-channel scale and shift applied uniformly
+    across DNA positions.
+  \item \textbf{cross-attention} --- each DNA position forms a query over the
+    protein residues as keys and values, followed by a gated position-wise
+    feed-forward. The output is scaled by $\tanh(g)$ with $g$ initialised to
+    zero, so that at initialisation the block is exactly the identity and the
+    whole model is a BPNet. A unit test asserts this equivalence.
+  \item \textbf{crossfilm (hybrid)} --- cross-attention output is projected,
+    through a zero-initialised layer, to a \emph{per-position} scale and shift.
+    It is the per-position generalisation of FiLM and the content-addressed
+    generalisation of a pooled summary.
+\end{itemize}
+
+One further option, \texttt{query\_pool}, average-pools DNA queries into
+non-overlapping windows of $k$ positions, attends once per window, and copies
+the result back; attention cost falls $k$-fold while the residual stream stays
+at full resolution. We used $k=4$.
+
+Varying these four fusion types together with the number and depth of fusion
+blocks, the trunk width (64 or 128 filters), and the scope of the protein
+input (full-length or DBD-cropped) gives the eight conditioning designs
+compared in Fig.~\ref{fig:ablation}.
+
+\subsection{Evaluation Protocol}
+
+Chromosomes 1, 3 and 6 are held out from every run and all metrics are
+computed on them. We report median peak auPRC (ranking peaks against the
+GC-matched negatives by predicted log count), Pearson correlation of predicted
+and observed log total counts on peaks, and per-base profile Pearson
+correlation on peaks with the observed profile Gaussian-smoothed
+($\sigma = 7$), following BPNet convention.
+
+Every comparison in this paper is \emph{paired}: each TF is scored twice on
+identical loci, so we report the median of per-TF differences with a Wilcoxon
+signed-rank test, not the difference of two group medians. This distinction is
+not cosmetic. For the hybrid model against per-TF baselines the paired median
+is $+0.010$ auPRC while the difference of medians is $+0.003$; and for
+held-out new-family TFs the group median auPRC is \emph{higher} without the
+protein (0.589) than with FiLM (0.532) even though FiLM wins on the majority
+of TFs when scored pairwise. Group medians over heterogeneous TF sets are
+dominated by which TFs are in the set.
+
+Two substitution controls probe what the model uses at test time.
+\texttt{nearest} supplies the most similar \emph{other} training TF's protein
+(cosine similarity of mean-pooled embeddings); \texttt{shuffle} supplies a
+random TF's protein. If a held-out TF's own protein performs no better than
+\texttt{nearest}, the model is performing nearest-neighbour retrieval rather
+than reading the sequence. Confidence intervals are 95\% bootstrap intervals
+that resample whole family groups, since TFs within a family are not
+independent.
+
+\subsection{Experiments Performed}
+
+\begin{enumerate}
+  \item \textbf{v1 architecture pilot (49 TFs).} FiLM, cross-attention at
+    several insertion depths, and a protein-agnostic control.
+  \item \textbf{v2 fusion ablation (223 TFs).} The eight conditioning designs
+    of Fig.~\ref{fig:ablation}, each trained to convergence with early
+    stopping on validation loss.
+  \item \textbf{Per-TF reference models.} A separate bpnet-lite model trained
+    on each of the 166 training TFs individually --- 166 models --- as the
+    upper bound a specialist can reach.
+  \item \textbf{Protein substitution controls} on every trained model.
+  \item \textbf{Five-fold cross-validation over TFs}, with folds partitioned
+    by DBD family so that each TF is evaluated once with its whole family
+    absent from training and once with relatives present.
+  \item \textbf{DBD-swap chimera test} (Section~V-D).
+  \item \textbf{Attention analysis}, measuring the fraction of attention mass
+    falling on annotated DBD residues.
+\end{enumerate}
+
+\subsection{Unsuccessful Experiments and Negative Results}
+
+\textbf{Full-length protein conditioning does not generalize, for any fusion
+design.} This is the most consequential negative result of the project. On the
+initial held-out split, the gain from a new-family TF's own protein over its
+nearest training relative's protein was $+0.003$ (FiLM, $p = 0.95$),
+$-0.004$ (FiLM with a 128-filter trunk), and $+0.004$ (hybrid, $p = 0.33$) ---
+indistinguishable from zero in every case, despite all three models beating
+the protein-agnostic baseline by roughly 0.1 auPRC on training TFs. The models
+had learned to recognise \emph{which} TF they were given, not to read it. We
+spent most of the project's second half diagnosing this rather than improving
+the headline number, and the eventual partial remedy (DBD cropping) came from
+accepting the negative result rather than tuning past it.
+
+\textbf{Architecture sweeps that produced nothing.} In v1, cross-attention
+inserted only after layer 7, a widened 256-dimensional attention projection,
+and a 128-filter trunk with attention after layers 3 and 7 were all
+indistinguishable from the simpler configurations. We report them because the
+absence of a capacity effect at this scale is informative: the binding signal
+is not attention-capacity-limited.
+
+\textbf{A benchmark that was partly measuring GC content.} Described above.
+We consider this the most instructive failure in the project, because the
+affected models were not visibly broken --- they produced plausible auPRC
+values, and the defect was found only by auditing the negative-sampling
+distribution directly.
+
+\textbf{Infrastructure failures that cost calendar time.} Prepared training
+arrays total roughly 290\,GB (5\,GB on compressed storage) and are read at
+random through the OS page cache, which counts against the scheduler's memory
+limit. Jobs allocated 48\,GB thrashed: one run took 139 minutes per epoch
+against 7 minutes for an identical run that happened to receive 96\,GB. One
+such run was cancelled at epoch 23 and restarted with a 76\,GB request.
+Separately, two ablation runs hit the cluster's 4-day wall-clock limit and had
+to be evaluated from their best checkpoint rather than trained to convergence;
+their numbers are therefore slight underestimates. Of the available GPUs, only
+the A4500 partition was usable --- the older cards are incompatible with our
+PyTorch build and the A40 partition fails with an opaque CUDA initialisation
+error --- which reduced throughput for the whole project.
+
+\textbf{Planned and abandoned.} We intended to augment training with
+point-mutated DBD sequences, re-embedded to test sensitivity to single-residue
+changes. DBD cropping and the chimera swap address the same question more
+directly and at lower cost, so the mutation study was dropped.
+
+\textbf{Incomplete.} Two of five cross-validation folds had finished at the
+time of writing; results in Section~V-C are reported with that caveat and
+with the $n$ per group stated explicitly.
+
+% ---------------------------------------------------------------------------
+
+\section{Results}
+
+\subsection{One Conditioned Model Matches 166 Specialist Models}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig4_vs_bpnet.pdf}
+  \caption{Per-TF peak auPRC on held-out chromosomes. One protein-conditioned
+  model (hybrid fusion, pooled DNA queries) against bpnet-lite models trained
+  on one TF each. 119 of 166 TFs lie above the diagonal; paired median
+  $+0.010$, $p = 8\times10^{-9}$ (Wilcoxon signed-rank). The gain comes from
+  rescuing TFs whose dedicated model is weak, not from beating strong ones.}
+  \label{fig:vsbpnet}
+\end{figure}
+
+The strongest result is that protein conditioning removes the cost usually
+paid for sharing a model across targets. Against 166 bpnet-lite models each
+trained on a single TF, the single conditioned model is ahead on 119 of 166
+TFs, with a paired median gain of $+0.010$ auPRC
+($p = 8\times10^{-9}$) and $+0.008$ in count correlation
+(Fig.~\ref{fig:vsbpnet}).
+
+The shape of Fig.~\ref{fig:vsbpnet} is as informative as its summary
+statistic. Near the top of the range the two methods tie along the diagonal:
+where a TF has enough data for a specialist model to do well, conditioning
+adds nothing. The gain is concentrated in the lower-left cloud --- TFs whose
+individual models are weak, which the shared model lifts by borrowing
+statistical strength from the other 165. This is the regime in which a
+conditioned model is actually useful, and it is consistent with the premise
+that most TFs have too little data to train on alone.
+
+\subsection{Which Conditioning Design Wins}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig1_architecture.pdf}
+  \caption{Median peak auPRC over the 166 training TFs for eight conditioning
+  designs. The vertical rule is the median of 166 individually trained
+  bpnet-lite models (0.772). Orange marks designs given only the DNA-binding
+  domain.}
+  \label{fig:ablation}
+\end{figure}
+
+Fig.~\ref{fig:ablation} orders the designs. The protein-agnostic trunk reaches
+0.644. Any protein conditioning is worth roughly 0.1 auPRC: FiLM reaches
+0.744, cross-attention 0.755. Making the modulation position-dependent is
+worth a further step --- the hybrid reaches 0.769, and 0.775 with pooled
+queries, which is the best design tested and also the cheapest of the
+attention variants, since pooling queries by four costs nothing measurable.
+The same ordering by validation loss reproduces on the independent v1 dataset
+(hybrid 574.4, FiLM 579.9, cross-attention 584.8), so it is not an artifact of
+one split.
+
+Substituting a random protein removes most of the gain over the
+protein-agnostic model, confirming that the conditioning pathway carries
+TF-specific information rather than acting as extra capacity.
+
+\subsection{Reading the Protein versus Looking It Up}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig2_generalization.pdf}
+  \caption{Cross-validated gain from a held-out TF's own protein over the
+  nearest training relative's protein, with 95\% bootstrap intervals
+  resampling family groups. Where no relative is in training ($n=54$) the TF's
+  own sequence carries real information; where a relative is present ($n=46$)
+  substituting it costs nothing. Two of five folds complete.}
+  \label{fig:generalization}
+\end{figure}
+
+A model that scores well on held-out TFs has not necessarily learned to read
+protein sequence --- it may be retrieving the most similar TF it memorised
+during training. The \texttt{nearest} control separates these.
+
+Cross-validation gives a clear and, we think, novel answer
+(Fig.~\ref{fig:generalization}). For held-out TFs with \emph{no} relative in
+training ($n=54$), the TF's own protein is worth $+0.028$ auPRC
+(95\% CI $0.010$--$0.033$, $p<0.001$), $+0.092$ in count correlation
+(CI $0.053$--$0.113$) and $+0.052$ in profile correlation
+(CI $0.043$--$0.073$). For held-out TFs that \emph{do} have a relative in
+training ($n=46$), the same substitution costs nothing in peak detection
+($+0.003$ auPRC, $p=0.93$) and roughly a third as much elsewhere
+($+0.032$ count $r$, $+0.028$ profile $r$).
+
+The contrast between the two columns is the result. The protein embedding
+functions largely as an index into memorised TFs whenever such an index
+exists, and has to be read when it does not. This also resolves the apparent
+contradiction with our earlier negative result: the initial split's
+new-family group contained only 14 TFs and gave $p \approx 0.04$ at best;
+the cross-validated design raises this to 54 TFs and $p<0.001$ with an
+interval clear of zero.
+
+\subsection{A Causal Test: Transplanting the Binding Domain}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig3_swap.pdf}
+  \caption{Thirty chimeric proteins, each TF $A$'s sequence carrying TF $B$'s
+  DNA-binding domain. A shift of 1 means the prediction behaves like the DBD
+  donor, 0 that the swap is ignored. Only pairs the model distinguishes
+  ($|\textrm{gap}| \geq 0.1$ auPRC) enter each summary.}
+  \label{fig:swap}
+\end{figure}
+
+The correlational evidence above is complemented by an intervention. If the
+model reads the DNA-binding domain, then moving that domain into a different
+protein should move the prediction with it.
+
+It does, and how far depends on what the model was shown
+(Fig.~\ref{fig:swap}). Given full-length proteins, predictions shift only
+partway toward the DBD donor --- median 0.26 for FiLM
+($p = 5\times10^{-8}$) and 0.32 for the hybrid ($p = 6\times10^{-10}$).
+Given only the cropped domain, they follow it most of the way: 0.68 for the
+hybrid ($p = 4\times10^{-10}$) and 0.81 for FiLM ($p = 3\times10^{-14}$).
+These chimeras are proteins that do not exist in nature and that neither
+ESM-DBP nor BindTrack encountered in training, so retrieval cannot explain the
+response.
+
+\subsection{Why Cropping Works}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig5_attention.pdf}
+  \caption{Attention mass falling on annotated DNA-binding-domain residues,
+  per TF, averaged over heads and fusion blocks ($n = 206$ proteins with an
+  annotated domain).}
+  \label{fig:attention}
+\end{figure}
+
+Fig.~\ref{fig:attention} explains the mechanism. Given a full-length protein,
+the hybrid places a median of only 0.22 of its attention mass on annotated DBD
+residues --- the majority goes elsewhere in the sequence, where the
+information that identifies the TF lives. Cropping raises this to 0.41.
+
+Cropping does not teach the model anything; it removes the shortcut. The model
+has two routes to a correct answer --- recognising which TF this is, and
+reading its binding domain --- and nothing in the training objective prefers
+the second, because every training example pairs a TF's DNA with its own
+protein and the model is never penalised for giving the same answer with the
+wrong one. Amputating the first route is a blunt instrument, and it costs
+$-0.001$ to $-0.004$ auPRC on TFs the model already knows
+(Fig.~\ref{fig:ablation}) --- but on the transfer regime that motivates the
+whole approach, it is the difference between retrieval and reading.
+
+\subsection{Secondary Observations}
+
+Two findings from the quality strata run counter to expectation. The 59
+experiments flagged low read depth score \emph{higher} than full-depth
+experiments (median auPRC 0.770 versus 0.703), most likely because the
+ENCODE2-era TFs they cover are strong, well-characterised binders rather than
+because low depth helps. Experiments using an endogenous antibody score
+substantially higher than those using a tagged construct (0.801 versus 0.675,
+$n = 87$ and 136), which suggests that construct type is a larger source of
+variance in benchmark scores than model architecture --- a caution for anyone
+comparing published numbers across differently-composed TF panels.
