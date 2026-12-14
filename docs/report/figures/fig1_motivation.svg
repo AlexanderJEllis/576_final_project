@@ -1,0 +1,567 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:c2pa="http://c2pa.org/manifest" version="1.1" viewBox="0 0 1008 934.57"><metadata><?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="XMP Core 6.0.0"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmpMM:DocumentID="xmp.did:cb9f5498-bb58-4572-8043-8c369e6bfb9b" xmpMM:InstanceID="xmp.iid:cb9f5498-bb58-4572-8043-8c369e6bfb9b" dcterms:provenance="https://cai-manifests.adobe.com/manifests/urn-c2pa-48f43786-ba83-46ce-a8a2-bf6a7dcef172-adobe"> </rdf:Description></rdf:RDF></x:xmpmeta>
+<?xpacket end="w"?></metadata>
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #56b4e9;
+      }
+
+      .st1, .st2, .st3, .st4, .st5, .st6, .st7, .st8, .st9, .st10, .st11, .st12, .st13, .st14, .st15, .st16, .st17 {
+        fill: #2e7fbf;
+      }
+
+      .st18 {
+        stroke: #e2e6ea;
+      }
+
+      .st18, .st19, .st20 {
+        stroke-width: 3px;
+      }
+
+      .st21 {
+        stroke-miterlimit: 10;
+      }
+
+      .st21, .st22, .st23 {
+        stroke: #1a1a1a;
+      }
+
+      .st21, .st20 {
+        fill: #f2eefc;
+      }
+
+      .st21, .st24 {
+        stroke-width: 2px;
+      }
+
+      .st25, .st26, .st27, .st28, .st29, .st30, .st17, .st31, .st32 {
+        isolation: isolate;
+      }
+
+      .st25, .st27, .st28, .st29, .st30, .st32 {
+        fill: #1a1a1a;
+      }
+
+      .st25, .st27, .st28, .st17 {
+        font-family: Helvetica, Helvetica;
+      }
+
+      .st25, .st30, .st17 {
+        font-size: 19.11px;
+      }
+
+      .st33 {
+        fill: #d55e00;
+      }
+
+      .st19 {
+        fill: #eef2f5;
+      }
+
+      .st19, .st34, .st35 {
+        stroke: #5a6472;
+      }
+
+      .st36 {
+        fill: #5b3fd9;
+      }
+
+      .st22 {
+        stroke-width: 2.5px;
+      }
+
+      .st37 {
+        fill: #009e73;
+      }
+
+      .st2 {
+        fill-opacity: .92;
+      }
+
+      .st3 {
+        fill-opacity: .88;
+      }
+
+      .st4 {
+        fill-opacity: .84;
+      }
+
+      .st5 {
+        fill-opacity: .67;
+      }
+
+      .st6 {
+        fill-opacity: .63;
+      }
+
+      .st7 {
+        fill-opacity: .96;
+      }
+
+      .st8 {
+        fill-opacity: .79;
+      }
+
+      .st9 {
+        fill-opacity: .75;
+      }
+
+      .st10 {
+        fill-opacity: .71;
+      }
+
+      .st11 {
+        fill-opacity: .51;
+      }
+
+      .st12 {
+        fill-opacity: .3;
+      }
+
+      .st13 {
+        fill-opacity: .43;
+      }
+
+      .st14 {
+        fill-opacity: .34;
+      }
+
+      .st15 {
+        fill-opacity: .47;
+      }
+
+      .st16 {
+        fill-opacity: .39;
+      }
+
+      .st38 {
+        fill: #5a6472;
+      }
+
+      .st39, .st40, .st41 {
+        fill: none;
+      }
+
+      .st39, .st41 {
+        stroke-width: 4px;
+      }
+
+      .st39, .st42 {
+        stroke: #949da5;
+      }
+
+      .st27 {
+        font-size: 22.3px;
+      }
+
+      .st28, .st32 {
+        font-size: 25.48px;
+      }
+
+      .st29 {
+        font-size: 30.26px;
+      }
+
+      .st29, .st30, .st32 {
+        font-family: Helvetica-Bold, Helvetica;
+        font-weight: 700;
+      }
+
+      .st20, .st31 {
+        stroke: #5b3fd9;
+      }
+
+      .st24 {
+        stroke: #e6eaee;
+      }
+
+      .st40 {
+        stroke: #fff;
+        stroke-linejoin: round;
+        stroke-width: 5.5px;
+      }
+
+      .st40, .st41, .st34, .st35, .st42 {
+        stroke-linecap: round;
+      }
+
+      .st43 {
+        fill: #e69f00;
+      }
+
+      .st44 {
+        fill: #cc79a7;
+      }
+
+      .st41 {
+        stroke: #2e7fbf;
+      }
+
+      .st45 {
+        fill: #0072b2;
+      }
+
+      .st34, .st42 {
+        stroke-width: 5px;
+      }
+
+      .st35 {
+        stroke-width: 7px;
+      }
+
+      .st31 {
+        opacity: .45;
+        stroke-width: 1.6px;
+      }
+
+      .st46 {
+        fill: #5e3c99;
+      }
+
+      .st47 {
+        fill: #999;
+      }
+    </style>
+  </defs>
+  <g class="st26">
+    <g class="st26">
+      <text class="st29" transform="translate(24 26.02)"><tspan x="0" y="0">a</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st28" transform="translate(65.06 26.02)"><tspan x="0" y="0">ChIP-seq maps where in the genome one TF binds</tspan></text>
+    </g>
+  </g>
+  <path class="st34" d="M201.42,100.87h12.74"/>
+  <path class="st38" d="M214.93,93.7l11.14,7.17-11.14,7.16V93.7Z"/>
+  <path class="st34" d="M383.26,100.87h12.74"/>
+  <path class="st38" d="M396.75,93.7l11.15,7.17-11.15,7.16V93.7Z"/>
+  <path class="st34" d="M565.08,100.87h12.74"/>
+  <path class="st38" d="M578.59,93.7l11.15,7.17-11.15,7.16V93.7Z"/>
+  <path class="st34" d="M746.92,100.87h12.74"/>
+  <path class="st38" d="M760.42,93.7l11.15,7.17-11.15,7.16V93.7Z"/>
+  <path class="st41" d="M70.79,115.2c11.22-9.55,22.77-9.55,33.98,0,11.21,9.56,22.76,9.56,33.97,0,11.21-9.56,22.77-9.55,33.98,0"/>
+  <path class="st41" d="M70.79,115.2c11.22,9.56,22.77,9.56,33.98,0,11.21-9.55,22.76-9.55,33.97,0,11.21,9.55,22.77,9.56,33.98,0"/>
+  <ellipse class="st37" cx="121.76" cy="91.31" rx="21.5" ry="15.93"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st30" transform="translate(110.08 97.68)"><tspan x="0" y="0">TF</tspan></text>
+    </g>
+  </g>
+  <path class="st41" d="M239.15,76.98c5.78-7.17,11.74-7.17,17.52,0,5.78,7.17,11.74,7.17,17.52,0"/>
+  <path class="st41" d="M239.15,76.98c5.78,7.17,11.74,7.17,17.52,0,5.78-7.17,11.74-7.17,17.52,0"/>
+  <path class="st41" d="M334.96,80.17c5.78-7.17,11.74-7.17,17.52,0s11.73,7.16,17.52,0"/>
+  <path class="st41" d="M334.96,80.17c5.78,7.16,11.74,7.16,17.52,0s11.73-7.17,17.52,0"/>
+  <path class="st41" d="M276.7,118.39c9.2-7.17,18.67-7.17,27.87,0s18.67,7.16,27.87,0"/>
+  <path class="st41" d="M276.7,118.39c9.2,7.16,18.67,7.16,27.87,0,9.2-7.17,18.67-7.17,27.87,0"/>
+  <ellipse class="st37" cx="303.59" cy="105.65" rx="15.93" ry="11.94"/>
+  <path class="st41" d="M453.57,62.65c10.51-6.37,21.34-6.37,31.85,0,10.51,6.37,21.34,6.37,31.85,0"/>
+  <path class="st41" d="M453.57,62.65c10.51,6.37,21.34,6.37,31.85,0s21.34-6.37,31.85,0"/>
+  <ellipse class="st37" cx="485.42" cy="81.76" rx="15.93" ry="11.94"/>
+  <path class="st35" d="M485.42,132.72v-22.3"/>
+  <path class="st35" d="M483.43,112.02l-17.52-19.11"/>
+  <path class="st35" d="M487.42,112.02l17.52-19.11"/>
+  <path class="st1" d="M617.52,69.02h52.55c2.2,0,3.99,1.78,3.99,3.98h0c0,2.2-1.79,3.98-3.99,3.98h-52.55c-2.2,0-3.98-1.78-3.98-3.98h0C613.54,70.8,615.32,69.02,617.52,69.02Z"/>
+  <path class="st1" d="M663.17,89.72h41.41c2.2,0,3.98,1.78,3.98,3.98h0c0,2.2-1.78,3.98-3.98,3.98h-41.41c-2.2,0-3.98-1.78-3.98-3.98h0C659.19,91.5,660.97,89.72,663.17,89.72Z"/>
+  <path class="st1" d="M623.53,110.42h36.63c2.2,0,3.98,1.79,3.98,3.99h0c0,2.19-1.78,3.98-3.98,3.98h-36.63c-2.2,0-3.98-1.79-3.98-3.98h0C619.55,112.21,621.33,110.42,623.53,110.42Z"/>
+  <path class="st1" d="M671.72,131.13h47.78c2.2,0,3.98,1.78,3.98,3.98h0c0,2.2-1.78,3.98-3.98,3.98h-47.78c-2.2,0-3.98-1.78-3.98-3.98h0C667.74,132.91,669.52,131.13,671.72,131.13Z"/>
+  <path class="st1" d="M791.76,132.72h16.88c7.97,0,9.56-43,17.52-43s9.56,43,17.52,43h11.72c7.17,0,8.76-26.66,14.34-26.66s7.16,26.66,14.33,26.66h22.36H791.76Z"/>
+  <path class="st22" d="M791.76,132.72h114.67"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(68.52 174.13)"><tspan x="0" y="0">TF binds</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(98.19 201.2)"><tspan x="0" y="0">DNA</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(254.66 174.13)"><tspan x="0" y="0">Crosslink,</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(259.6 201.2)"><tspan x="0" y="0">fragment</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(442.04 174.13)"><tspan x="0" y="0">Antibody</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(441.42 201.2)"><tspan x="0" y="0">pulldown</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(617.05 174.13)"><tspan x="0" y="0">Sequence</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(625.1 201.2)"><tspan x="0" y="0">the DNA</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(808.51 174.13)"><tspan x="0" y="0">Peaks =</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(787.12 201.2)"><tspan x="0" y="0">binding sites</tspan></text>
+    </g>
+  </g>
+  <path class="st18" d="M24,229.87h938.49"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st29" transform="translate(24 260.92)"><tspan x="0" y="0">b</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st28" transform="translate(65.06 260.92)"><tspan x="0" y="0">Our model, BindTrack, is designed to predict binding profiles for many TFs</tspan></text>
+    </g>
+  </g>
+  <circle class="st37" cx="70.93" cy="301.66" r="9.56"/>
+  <circle class="st37" cx="102.21" cy="301.66" r="9.56"/>
+  <circle class="st37" cx="133.49" cy="301.66" r="9.56"/>
+  <circle class="st37" cx="70.93" cy="327.14" r="9.56"/>
+  <circle class="st37" cx="102.21" cy="327.14" r="9.56"/>
+  <circle class="st37" cx="133.49" cy="327.14" r="9.56"/>
+  <circle class="st37" cx="70.93" cy="352.62" r="9.56"/>
+  <circle class="st37" cx="102.21" cy="352.62" r="9.56"/>
+  <circle class="st37" cx="133.49" cy="352.62" r="9.56"/>
+  <path class="st34" d="M168.76,327.14h35.04"/>
+  <path class="st38" d="M207.11,319.97l11.14,7.17-11.14,7.17V319.97Z"/>
+  <rect class="st19" x="240.68" y="287.33" width="365.62" height="79.63" rx="12" ry="12"/>
+  <path class="st35" d="M293.82,351.03v-22.3"/>
+  <path class="st35" d="M291.82,330.33l-17.52-19.12"/>
+  <path class="st35" d="M295.81,330.33l17.52-19.12"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(354.81 335.9)"><tspan x="0" y="0">ChIP-seq experiment</tspan></text>
+    </g>
+  </g>
+  <path class="st34" d="M630.18,327.14h35.04"/>
+  <path class="st38" d="M668.53,319.97l11.15,7.17-11.15,7.17V319.97Z"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st25" transform="translate(743.77 304.84)"><tspan x="0" y="0">1 TF × many regions</tspan></text>
+    </g>
+  </g>
+  <rect class="st7" x="725.72" y="317.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st16" x="761.98" y="317.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st9" x="798.23" y="317.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st12" x="834.49" y="317.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st6" x="870.75" y="317.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st15" x="907.01" y="317.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(45.4 405.23)"><tspan x="0" y="0">Slow and costly: a separate experiment for every TF</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(46.7 433.6)"><tspan x="0" y="0">Some TFs have no antibody good enough to use</tspan></text>
+    </g>
+  </g>
+  <circle class="st33" cx="70.93" cy="484.01" r="9.56"/>
+  <circle class="st43" cx="102.21" cy="484.01" r="9.56"/>
+  <circle class="st46" cx="133.49" cy="484.01" r="9.56"/>
+  <circle class="st37" cx="70.93" cy="509.49" r="9.56"/>
+  <circle class="st0" cx="102.21" cy="509.49" r="9.56"/>
+  <circle class="st45" cx="133.49" cy="509.49" r="9.56"/>
+  <circle class="st44" cx="70.93" cy="534.97" r="9.56"/>
+  <circle cx="102.21" cy="534.97" r="9.56"/>
+  <circle class="st47" cx="133.49" cy="534.97" r="9.56"/>
+  <path class="st34" d="M168.76,509.49h35.04"/>
+  <path class="st38" d="M207.11,502.32l11.14,7.17-11.14,7.16V502.32Z"/>
+  <rect class="st20" x="240.68" y="459.3" width="365.62" height="100" rx="12" ry="12"/>
+  <path class="st31" d="M270.76,496.75l20.7-6.37"/>
+  <path class="st31" d="M270.76,496.75l20.7,6.37"/>
+  <path class="st31" d="M270.76,496.75l20.7,19.11"/>
+  <path class="st31" d="M270.76,496.75l20.7,31.85"/>
+  <path class="st31" d="M270.76,509.49l20.7-19.11"/>
+  <path class="st31" d="M270.76,509.49l20.7-6.37"/>
+  <path class="st31" d="M270.76,509.49l20.7,6.37"/>
+  <path class="st31" d="M270.76,509.49l20.7,19.11"/>
+  <path class="st31" d="M270.76,522.23l20.7-31.85"/>
+  <path class="st31" d="M270.76,522.23l20.7-19.11"/>
+  <path class="st31" d="M270.76,522.23l20.7-6.37"/>
+  <path class="st31" d="M270.76,522.23l20.7,6.37"/>
+  <path class="st31" d="M296.17,490.38l20.7,12.74"/>
+  <path class="st31" d="M296.17,490.38l20.7,25.48"/>
+  <path class="st31" d="M296.17,503.12h20.7"/>
+  <path class="st31" d="M296.17,503.12l20.7,12.74"/>
+  <path class="st31" d="M296.17,515.86l20.7-12.74"/>
+  <path class="st31" d="M296.17,515.86h20.7"/>
+  <path class="st31" d="M296.17,528.6l20.7-25.48"/>
+  <path class="st31" d="M296.17,528.6l20.7-12.74"/>
+  <circle class="st36" cx="268.4" cy="496.75" r="4.78"/>
+  <circle class="st36" cx="268.4" cy="509.49" r="4.78"/>
+  <circle class="st36" cx="268.4" cy="522.23" r="4.78"/>
+  <circle class="st36" cx="293.82" cy="490.38" r="4.78"/>
+  <circle class="st36" cx="293.82" cy="503.12" r="4.78"/>
+  <circle class="st36" cx="293.82" cy="515.86" r="4.78"/>
+  <circle class="st36" cx="293.82" cy="528.6" r="4.78"/>
+  <circle class="st36" cx="319.23" cy="503.12" r="4.78"/>
+  <circle class="st36" cx="319.23" cy="515.86" r="4.78"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(364.16 492)"><tspan x="0" y="0">Deep learning model</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st25" transform="translate(364.39 518)"><tspan x="0" y="0">DNA + protein sequence</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st17" transform="translate(364.39 541)"><tspan x="0" y="0">Trained on ENCODE data</tspan></text>
+    </g>
+  </g>
+  <path class="st34" d="M630.18,509.49h35.04"/>
+  <path class="st38" d="M668.53,502.32l11.15,7.17-11.15,7.16V502.32Z"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st25" transform="translate(720.94 456.93)"><tspan x="0" y="0">Many TFs × many regions</tspan></text>
+    </g>
+  </g>
+  <rect class="st7" x="725.72" y="469.67" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st16" x="761.98" y="469.67" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st9" x="798.23" y="469.67" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st12" x="834.49" y="469.67" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st6" x="870.75" y="469.67" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st15" x="907.01" y="469.67" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st13" x="725.72" y="489.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st3" x="761.98" y="489.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st14" x="798.23" y="489.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st5" x="834.49" y="489.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st16" x="870.75" y="489.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st8" x="907.01" y="489.58" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st5" x="725.72" y="509.49" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st14" x="761.98" y="509.49" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st2" x="798.23" y="509.49" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st15" x="834.49" y="509.49" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st4" x="870.75" y="509.49" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st14" x="907.01" y="509.49" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st14" x="725.72" y="529.39" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st6" x="761.98" y="529.39" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st13" x="798.23" y="529.39" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st7" x="834.49" y="529.39" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st11" x="870.75" y="529.39" width="30.26" height="17.52" rx="2" ry="2"/>
+  <rect class="st10" x="907.01" y="529.39" width="30.26" height="17.52" rx="2" ry="2"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(39.64 589.11)"><tspan x="0" y="0">Predicting many TF binding profiles could accelerate scientific discovery</tspan></text>
+    </g>
+  </g>
+  <path class="st37" d="M709.54,319.97c3.52,0,5.37,2.86,5.37,6.37s-1.85,6.37-5.37,6.37-7.37-2.85-7.37-6.37S706.02,319.97,709.54,319.97Z"/>
+  <path class="st46" d="M709.54,472.06c3.52,0,5.37,2.85,5.37,6.37s-1.85,6.37-5.37,6.37-7.37-2.85-7.37-6.37S706.02,472.06,709.54,472.06Z"/>
+  <path class="st37" d="M709.54,491.97c3.52,0,5.37,2.85,5.37,6.37s-1.85,6.37-5.37,6.37-7.37-2.85-7.37-6.37S706.02,491.97,709.54,491.97Z"/>
+  <path class="st44" d="M709.54,511.88c3.52,0,5.37,2.85,5.37,6.37s-1.85,6.37-5.37,6.37-7.37-2.86-7.37-6.37S706.02,511.88,709.54,511.88Z"/>
+  <path class="st33" d="M709.54,531.78c3.52,0,5.37,2.86,5.37,6.37s-1.85,6.37-5.37,6.37-7.37-2.85-7.37-6.37S706.02,531.78,709.54,531.78Z"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st28" transform="translate(67.6 636.91)"><tspan x="0" y="0">BindTrack fills the gap left by prior models</tspan></text>
+    </g>
+  </g>
+  <rect class="st21" x="29.87" y="855.09" width="954.13" height="68.48" rx="8" ry="8"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(309.69 678.32)"><tspan x="0" y="0">Protein sequence</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(357.42 705.39)"><tspan x="0" y="0">as input</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(574.54 678.32)"><tspan x="0" y="0">Quantitative</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(564.61 705.39)"><tspan x="0" y="0">binding profile</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(824.7 678.32)"><tspan x="0" y="0">Works on</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st27" transform="translate(812.91 705.39)"><tspan x="0" y="0">unseen TFs</tspan></text>
+    </g>
+  </g>
+  <path class="st23" d="M37.69,721.32h938.49"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st28" transform="translate(37.69 753.17)"><tspan x="0" y="0">BPNet</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st25" transform="translate(37.69 777.06)"><tspan x="0" y="0">Avsec et al. 2021</tspan></text>
+    </g>
+  </g>
+  <circle class="st39" cx="396.46" cy="751.57" r="17.52"/>
+  <path class="st42" d="M390.09,745.2l12.74,12.74M402.83,745.2l-12.74,12.74"/>
+  <circle class="st1" cx="634.02" cy="751.57" r="17.52"/>
+  <path class="st40" d="M626.15,752.37l5.58,6.37,11.14-13.54"/>
+  <circle class="st39" cx="871.58" cy="751.57" r="17.52"/>
+  <path class="st42" d="M865.21,745.2l12.74,12.74M877.95,745.2l-12.74,12.74"/>
+  <path class="st24" d="M37.69,794.57h938.49"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st28" transform="translate(37.69 820.05)"><tspan x="0" y="0">TransBind</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st25" transform="translate(37.69 843.94)"><tspan x="0" y="0">Basnet et al. 2026</tspan></text>
+    </g>
+  </g>
+  <circle class="st1" cx="396.46" cy="818.46" r="17.52"/>
+  <path class="st40" d="M388.6,819.26l5.57,6.37,11.15-13.54"/>
+  <circle class="st39" cx="634.02" cy="818.46" r="17.52"/>
+  <path class="st42" d="M627.65,812.09l12.75,12.74M640.4,812.09l-12.75,12.74"/>
+  <circle class="st1" cx="871.58" cy="818.46" r="17.52"/>
+  <path class="st40" d="M863.71,819.26l5.57,6.37,11.15-13.54"/>
+  <path class="st24" d="M37.69,861.46h938.49"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st32" transform="translate(37.69 886.94)"><tspan x="0" y="0">BindTrack</tspan></text>
+    </g>
+  </g>
+  <g class="st26">
+    <g class="st26">
+      <text class="st25" transform="translate(37.69 910.83)"><tspan x="0" y="0">this work</tspan></text>
+    </g>
+  </g>
+  <circle class="st1" cx="396.46" cy="885.35" r="17.52"/>
+  <path class="st40" d="M388.6,886.15l5.57,6.37,11.15-13.54"/>
+  <circle class="st1" cx="634.02" cy="885.35" r="17.52"/>
+  <path class="st40" d="M626.15,886.15l5.58,6.37,11.14-13.54"/>
+  <circle class="st1" cx="871.58" cy="885.35" r="17.52"/>
+  <path class="st40" d="M863.71,886.15l5.57,6.37,11.15-13.54"/>
+  <g class="st26">
+    <g class="st26">
+      <text class="st29" transform="translate(24 636.91)"><tspan x="0" y="0">c</tspan></text>
+    </g>
+  </g>
+  <path class="st18" d="M26.93,604.25h938.5"/>
+</svg>
