@@ -90,6 +90,11 @@ mass on DBD residues. There is no room for it at 6 pages.
   in TeX Live and not on CTAN; it ships only inside their Overleaf template,
   which is why it is committed here.
 - `IEEEtran.cls` — the official IEEE class that `ieeeconf.cls` wraps.
+- `final_project_writeup.pdf` — a built copy, tracked so the group can read the
+  paper without a LaTeX install. It is a snapshot, not a build product: it goes
+  stale the moment the `.tex` changes, and git cannot diff it. Whoever changes
+  the `.tex` should run `./build.sh`, copy `build/final_project_writeup.pdf`
+  over it, and commit both together.
 - `build/` — build output. Not tracked.
 - The `.docx` drafts are untracked and not in the repository. The `.tex` is now
   ahead of them; do not migrate from Word again without checking what would be
