@@ -35,10 +35,8 @@ is about half a column free there. That is the budget.
 
 ## What is left to write
 
-| where | what |
-|---|---|
-| line 39 | the title is a placeholder. Agree on a real one. |
-| `\section*{Group Members Roles}` | empty. The rubric wants a detailed account per person. |
+`\section*{Group Members Roles}` is empty. The rubric wants a detailed
+account of what each person contributed.
 
 One sentence in Dataset Construction is garbled and was carried over from the
 Word file rather than guessed at: "Corresponding TF amino acid sequences were
