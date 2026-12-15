@@ -147,15 +147,26 @@ Precomputed ESM-DBP residue embeddings were incorporated between dilated convolu
 
 To reduce computational costs, an additional query-pooling strategy was implemented. DNA queries were averaged across non-overlapping windows of four positions before attention was performed, and the resulting representations were subsequently broadcast to the original sequence resolution.
 
-Varying these four fusion types together with the number and depth of fusion blocks, the trunk width (64 or 128 filters), and the scope of the protein input (full-length or DBD-cropped) gives the eight conditioning designs compared in \cref{fig:ablation}.
+Varying these four fusion types together with the number and depth of fusion blocks, the trunk width (64 or 128 filters), and the scope of the protein input (full-length or DBD-cropped) gives the eight conditioning designs compared in \cref{sec:results}; \cref{tab:ablation} lists the five that differ only in how the protein enters the trunk.
 
 % -------------------------------------------------------------------------
-\begin{figure}[t]
-  \centering
-  \centerline{\includegraphics[width=\columnwidth]{fig1_architecture}}
-  \caption{\textbf{Fusion ablation across eight conditioning designs.} Median peak auPRC over the 166 training TFs on held-out chromosomes, for each protein conditioning architecture. The protein-agnostic baseline (\emph{no protein}) is the lower bound; the rule marks the median of the 166 TF-specific bpnet-lite reference models.}
-  \label{fig:ablation}
-\end{figure}
+\begin{table}[t]
+\centering
+\caption{Median peak auPRC on held-out chromosomes for the 166 training TFs. Higher scores indicate better binding-site identification. All rows use the same test set; the cross-validation results below use the corrected negative examples.}
+\label{tab:ablation}
+\sisetup{round-mode=places, round-precision=3, table-format=1.3}
+\begin{tabular}{lS}
+    \toprule
+    \textbf{Model} & {\textbf{Median auPRC}} \\
+    \midrule
+    Protein-agnostic baseline (no protein input) & 0.644 \\
+    FiLM                                         & 0.744 \\
+    Cross-attention                              & 0.755 \\
+    Hybrid                                       & 0.769 \\
+    Hybrid with query pooling                    & \bfseries 0.775 \\
+    \bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Evaluation Protocol}
 \label{ssec:evaluation}
@@ -172,7 +183,7 @@ Experiments were designed to investigate three aspects of BindTrack: (1) the eff
 \emph{Predictive performance and architecture optimization.}
 \begin{itemize}
   \item v1 architecture pilot (49 TFs). Evaluation of FiLM, cross-attention at different insertion depths, and a protein-agnostic baseline.
-  \item v2 fusion ablation (223 TFs). Comparison of eight protein conditioning architectures (\cref{fig:ablation}), using early stopping based on validation loss.
+  \item v2 fusion ablation (223 TFs). Comparison of eight protein conditioning architectures (\cref{tab:ablation}), using early stopping based on validation loss.
   \item TF-specific reference models. Training of 166 independent bpnet-lite models, one for each training TF, to benchmark BindTrack against specialized TF-specific models.
 \end{itemize}
 
@@ -192,15 +203,66 @@ Experiments were designed to investigate three aspects of BindTrack: (1) the eff
 \section{Results}
 \label{sec:results}
 
-% TODO: still to be written. A full draft of this section, with every number
-% checked against the .tsv tables beside the figures, is in
-% docs/report/experimentation_and_results.tex.
+\subsection{One Shared Model Performs Well Across Many TFs}
+\label{ssec:shared}
+
+We first tested whether one BindTrack model could match separate models trained for individual TFs. These TFs were represented during training, but the DNA regions used for evaluation were held out. As defined in the evaluation protocol, higher auPRC indicates better separation of experimentally identified binding sites from negative examples.
+
+BindTrack outperformed the TF-specific bpnet-lite models for 119 of 166 TFs, with a median paired auPRC gain of 0.010 and a count-correlation gain of 0.008. The auPRC difference was statistically significant ($p < 0.001$). Improvements were largest among TFs whose individual models performed poorly; strong individual models generally received smaller gains (\cref{fig:shared}). This supports sharing information across TFs while maintaining predictions specific to each protein.
+
+% -------------------------------------------------------------------------
+\begin{figure}[t]
+  \centering
+  \centerline{\includegraphics[width=\columnwidth]{fig3_shared_vs_individual}}
+  \caption{\textbf{Shared BindTrack model compared with TF-specific models.} Each point represents one TF evaluated on the same held-out DNA regions. The horizontal axis shows the individual model's auPRC, and the vertical axis shows BindTrack's auPRC. Points above the diagonal favor BindTrack; 119 of 166 TFs improve.}
+  \label{fig:shared}
+\end{figure}
+
+Architecture comparisons showed that both the protein input and how it entered the model mattered (\cref{tab:ablation}). The hybrid with query pooling had the highest median auPRC. Replacing the correct protein input with a random protein reduced much of the improvement, supporting a contribution from protein information.
+
+\subsection{The Correct Protein Input Matters for Unseen TFs}
+\label{ssec:unseen}
+
+We next asked whether BindTrack could use protein information for TFs excluded from training. The cross-validation runs used a refined hybrid with DBD-cropped protein inputs. This variant also used a wider DNA encoder and residue dropout. For each test TF, we kept the model, DNA regions, and control tracks fixed and replaced its protein input with the most similar training protein. The score with the correct input minus the score with the replacement measures how much the correct protein helps.
+
+Across 54 held-out TFs from families absent from training, the correct protein improved auPRC by a median of 0.028 (95\% confidence interval: 0.010--0.033; $p < 0.001$). Count and profile correlations improved by 0.092 and 0.052, respectively. Across 46 held-out TFs whose families were represented during training, the auPRC gain was 0.003 and was not statistically clear ($p = 0.93$), although count and profile correlations still improved (\cref{fig:substitution}).
+
+These are improvements over a replacement protein, not a comparison of overall performance between familiar and unfamiliar families. The larger gain for unfamiliar families means that replacing their correct protein was more harmful.
+
+% -------------------------------------------------------------------------
+\begin{figure}[t]
+  \centering
+  \centerline{\includegraphics[width=\columnwidth]{fig4_protein_substitution}}
+  \caption{\textbf{Value of the correct protein input for held-out TFs using the refined, DBD-cropped hybrid.} The horizontal axis shows the gain over using a similar training protein. The rows measure binding-site identification, binding strength, and profile shape. Orange represents 54 TFs from families absent from training; blue represents 46 TFs with related family members in training. Both groups contain TFs excluded from training. Error bars are 95\% confidence intervals obtained by resampling protein-family groups.}
+  \label{fig:substitution}
+\end{figure}
+
+\subsection{Predictions Respond to Changes in the DNA-Binding Domain}
+\label{ssec:swap}
+
+To test whether a functionally important protein region affected predictions, we generated 60 chimeric sequences from 30 TF pairs. Each sequence combined one TF with the other TF's DNA-binding domain (DBD), the region that recognizes DNA. We then evaluated the trained models using these generated proteins.
+
+The response was measured relative to the two original proteins. Zero means the prediction retained the original protein's binding preference, and one means it matched the DBD donor's preference. For TF pairs the model could distinguish, median shifts were 0.26 for full-length FiLM and 0.32 for the full-length hybrid. Models receiving mainly the DBD shifted further toward the donor: 0.81 for FiLM and 0.68 for the hybrid (\cref{fig:swap}). These values describe changes in predicted preference, not prediction accuracy. They support sensitivity to the binding domain, but do not establish how the chimeras would bind in living cells.
+
+% -------------------------------------------------------------------------
+\begin{figure}[t]
+  \centering
+  \centerline{\includegraphics[width=\columnwidth]{fig5_domain_swap}}
+  \caption{\textbf{Computational DBD-swap test.} The horizontal axis measures movement from the original protein's predicted preference toward the donor's. The rows show FiLM and hybrid models using full-length or DBD-cropped inputs. Each point represents one swap direction; only TF pairs with sufficiently different original predictions are included. DBD-cropped models show larger shifts toward the donor.}
+  \label{fig:swap}
+\end{figure}
+
+The main contribution is evidence that protein information can support both shared prediction across many TFs and transfer to TFs excluded from training. BindTrack predicts quantitative ChIP-seq binding profiles: where binding occurs, the relative signal strength, and how the signal varies along DNA. The protein-replacement and domain-swap experiments connect these predictions to the target protein and its binding region. They also reveal a distinction that overall prediction scores alone would miss: good performance on known TFs does not automatically demonstrate useful protein information for unfamiliar families. These findings address the gap identified in \cref{sec:background} without claiming that transfer is established for all proteins.
 
 
 \section{Discussion and Conclusion}
 \label{sec:discussion}
 
-% TODO: still to be written.
+We expected protein sequence information to help one model predict binding across TFs, including TFs excluded from training. The results partly met this expectation. BindTrack matched or exceeded many TF-specific models on new DNA regions, while the completed cross-validation folds showed a benefit from the correct protein for unfamiliar families. However, simply providing a full-length protein was not sufficient: earlier substitution tests often found little advantage over using a similar training protein. This motivated closer examination of the DBD and the role of protein identity in prediction.
+
+The experiments influenced both model selection and interpretation. Comparing the conditioning strategies identified the hybrid with query pooling as the strongest design for peak detection. Correcting the GC mismatch in negative examples reduced an opportunity to distinguish sites using DNA composition alone. Protein substitutions tested dependence on the correct input, while DBD cropping and swaps tested dependence on the binding region. These controls made the evidence more informative than predictive scores alone.
+
+The practical implication is that a shared model could reduce the need to train and maintain a separate model for every TF. With further validation, it could help select which TFs and DNA regions to test experimentally, including newly designed proteins. Further work should test training with deliberately mismatched DNA and protein inputs as a way to make predictions more specific to the target TF. Another computational test could insert short DNA patterns into background regions and check whether the model responds more strongly with the appropriate protein than with a mismatched one. Finally, predictions for new and designed TFs should be compared with experimental binding data.
 
 
 \section*{Code Availability}

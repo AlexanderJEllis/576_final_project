@@ -107,7 +107,16 @@ def figure() -> tuple[plt.Figure, plt.Axes]:
     return fig, ax
 
 
+SHOW_TITLES = True
+
+
 def title(fig: plt.Figure, value: str) -> None:
+    # A paper numbers and names its figures in the caption, so the title drawn
+    # into the artwork is redundant there and is dropped with --no-titles. The
+    # space it occupied is left alone: the legends of two of the three figures
+    # sit in the same band, so reclaiming it would move them.
+    if not SHOW_TITLES:
+        return
     fig.text(0.075, 0.946, value, fontsize=15, fontweight="bold", va="top")
 
 
@@ -292,9 +301,14 @@ def main() -> None:
     parser.add_argument("--formats", nargs="+", choices=["png", "pdf", "svg"],
                         default=["png", "pdf", "svg"])
     parser.add_argument("--dpi", type=int, default=300)
+    parser.add_argument("--no-titles", action="store_true",
+                        help="Omit the title drawn into each figure, for use where a "
+                             "caption already names it, such as the LaTeX report")
     parser.add_argument("--overwrite", action="store_true",
                         help="Explicitly replace previously rendered files in --outdir")
     args = parser.parse_args()
+    global SHOW_TITLES
+    SHOW_TITLES = not args.no_titles
     manifest = verify_inputs()
     outdir = args.outdir.resolve()
     outputs = [outdir / f"{stem}.{fmt}" for stem in STEMS for fmt in args.formats]
@@ -313,6 +327,7 @@ def main() -> None:
         "versions": {"python": platform.python_version(), "numpy": np.__version__,
                      "matplotlib": matplotlib.__version__},
         "textual_statistical_annotations": False,
+        "figure_titles": SHOW_TITLES,
         "formats": args.formats, "png_dpi": args.dpi,
         STEMS[0]: scatter_plot(outdir, args.formats, args.dpi),
         STEMS[1]: substitution_plot(outdir, args.formats, args.dpi),
