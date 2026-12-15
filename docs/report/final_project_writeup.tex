@@ -127,7 +127,10 @@ Held-out TFs were split by DBD family such that eight held-out families have no 
 % -------------------------------------------------------------------------
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig0_model}
+  % The saved canvas is 456.4 x 180.72 bp but the ink stops at 7.3,16.7 ->
+  % 448.3,155.8: matplotlib's tight bbox counted the text extents, descenders
+  % and all. Clip most of that padding back, leaving ~5 bp each side.
+  \includegraphics[width=\textwidth, trim=0 12 0 20, clip]{fig0_model}
   \caption{\textbf{BindTrack model architecture.} Genomic DNA sequences (2,114 bp) are one-hot encoded and processed through an initial convolutional layer followed by eight dilated residual layers. TF amino acid sequences are independently encoded using ESM-DBP to generate 1,280-dimensional per-residue embeddings. Protein embeddings are integrated into the DNA representation through hybrid FiLM and cross-attention fusion blocks at layers L3, L5, and L7, enabling position-specific modulation of DNA features. Separate profile and count prediction heads predict strand-specific binding profiles across a 1,000-bp output window and total read counts, respectively.}
   \label{fig:model}
 \end{figure*}
