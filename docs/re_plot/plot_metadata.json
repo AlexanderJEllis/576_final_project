@@ -1,0 +1,83 @@
+{
+  "source_revision": "c7598919948170b158c3f87c505ffd4e9ff7512d",
+  "versions": {
+    "python": "3.11.15",
+    "numpy": "1.26.4",
+    "matplotlib": "3.11.2"
+  },
+  "textual_statistical_annotations": false,
+  "formats": [
+    "png",
+    "pdf",
+    "svg"
+  ],
+  "png_dpi": 300,
+  "fig3_shared_vs_individual": {
+    "points": 166,
+    "axis_limits": [
+      0.2,
+      1
+    ],
+    "identical_axis_scales": true,
+    "no_points_removed": true
+  },
+  "fig4_protein_substitution": {
+    "groups": {
+      "unseen_family": 54,
+      "seen_family": 46
+    },
+    "median_source_verified_against_per_protein_data": true,
+    "intervals": "95% family-bootstrap intervals, unchanged from source",
+    "effect": "correct protein score minus nearest-training-protein score",
+    "completed_cv_folds": 2,
+    "planned_cv_folds": 5,
+    "axis_limits": [
+      -0.012,
+      0.125
+    ]
+  },
+  "fig5_domain_swap": {
+    "variants": [
+      {
+        "run": "k562_v2_film",
+        "pairs": 18,
+        "points": 36,
+        "median": 0.25682642657177934,
+        "min": -0.22548338944723928,
+        "max": 1.3941050483809152
+      },
+      {
+        "run": "k562_v2_film_dbd",
+        "pairs": 23,
+        "points": 46,
+        "median": 0.8132662864858435,
+        "min": 0.005901804829774298,
+        "max": 1.3146944769995743
+      },
+      {
+        "run": "k562_v2_crossfilm357_p4",
+        "pairs": 26,
+        "points": 52,
+        "median": 0.31885073399711633,
+        "min": -0.1058083254341693,
+        "max": 0.9894096998396775
+      },
+      {
+        "run": "k562_v2_crossfilm357_p4_dbd",
+        "pairs": 26,
+        "points": 52,
+        "median": 0.6787235438381747,
+        "min": 0.04275357098355794,
+        "max": 0.9925798698618141
+      }
+    ],
+    "pair_filter": "abs(gap) >= 0.1",
+    "points_clipped": false,
+    "axis_limits": [
+      -0.35505046447349164,
+      1.5236721234071675
+    ],
+    "jitter_seed": 576,
+    "vertical_tick": "median"
+  }
+}

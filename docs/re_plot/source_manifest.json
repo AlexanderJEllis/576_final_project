@@ -1,0 +1,54 @@
+{
+  "repository": "/scratch/yj68/COMP_576/576_final_project",
+  "revision": "c7598919948170b158c3f87c505ffd4e9ff7512d",
+  "files": [
+    {
+      "source": "docs/figures/fig4_vs_bpnet.tsv",
+      "snapshot": "data/fig4_vs_bpnet.tsv",
+      "sha256": "dcd9755654ef80250c8f975c1c3b67591b9474b29d70cfbb36548d599096e773",
+      "bytes": 12787
+    },
+    {
+      "source": "docs/figures/fig2_generalization.tsv",
+      "snapshot": "data/fig2_generalization.tsv",
+      "sha256": "faaca9ab93b83448e2b203df9db9a337edcae575bc7123c8f5309f977c840b6e",
+      "bytes": 1032
+    },
+    {
+      "source": "docs/figures/fig3_swap.tsv",
+      "snapshot": "data/fig3_swap.tsv",
+      "sha256": "548342912d227f96585f88decd2f8bcd16427986b09c99995102dbb0986c25b9",
+      "bytes": 580
+    },
+    {
+      "source": "runs/cv/cv_per_tf.tsv",
+      "snapshot": "data/cv_per_tf.tsv",
+      "sha256": "d9060accb46b7b91e004f9851651df55ac4f83a861bd632c75e84a777b005497",
+      "bytes": 30646
+    },
+    {
+      "source": "runs/k562_v2_film/swap_test.tsv",
+      "snapshot": "data/k562_v2_film_swap.tsv",
+      "sha256": "4f590dea38fd2544408536f1c90d1abaefb1b124415d8e2dde5986ee522a2710",
+      "bytes": 8552
+    },
+    {
+      "source": "runs/k562_v2_crossfilm357_p4/swap_test.tsv",
+      "snapshot": "data/k562_v2_crossfilm357_p4_swap.tsv",
+      "sha256": "9d192cb3140791776ebcded871b659b8172efb9a476b3e1aadd882e618ca87e8",
+      "bytes": 8520
+    },
+    {
+      "source": "runs/k562_v2_film_dbd/swap_test.tsv",
+      "snapshot": "data/k562_v2_film_dbd_swap.tsv",
+      "sha256": "2423af81cb333c1aa7495cd31e6e69ad79803f170ddd90e9883129681dbc199c",
+      "bytes": 8452
+    },
+    {
+      "source": "runs/k562_v2_crossfilm357_p4_dbd/swap_test.tsv",
+      "snapshot": "data/k562_v2_crossfilm357_p4_dbd_swap.tsv",
+      "sha256": "b4f32040056e6a87328157ac93c5b583fd609994017e1e05c455066b50fed0e1",
+      "bytes": 8482
+    }
+  ]
+}

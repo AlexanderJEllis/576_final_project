@@ -1,0 +1,7 @@
+group	group_label	metric	metric_label	median_loss	ci_lo	ci_hi	n_tf
+novel	Unseen family	peak_auprc	Peak detection (auPRC)	0.028138988974661716	0.009991020338447378	0.03342401342636592	54
+novel	Unseen family	count_pearson_peaks	Count correlation	0.09172452241182327	0.05280214548110962	0.11257797479629517	54
+novel	Unseen family	profile_pearson_smooth	Profile correlation	0.05230686771538309	0.04299766973728808	0.0725138967694341	54
+seen	Seen family	peak_auprc	Peak detection (auPRC)	0.0029171422781136547	-0.00412494901485394	0.013443526448702448	46
+seen	Seen family	count_pearson_peaks	Count correlation	0.03218570351600647	0.006416946649551392	0.043757081031799316	46
+seen	Seen family	profile_pearson_smooth	Profile correlation	0.027608676735485962	0.005592771796294804	0.047830601333756106	46
