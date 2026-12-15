@@ -174,7 +174,7 @@ Experiments were designed to investigate three aspects of BindTrack: (1) the eff
 \emph{Protein conditioning and generalizability.}
 \begin{itemize}
   \item Protein substitution controls. Evaluation of predictions using the correct, nearest-relative, and randomly selected TF protein representations across trained models.
-  \item TF-level cross-validation. Five-fold cross-validation designed to evaluate generalization under two conditions: (i) held-out TFs with related family members represented during training and (ii) held-out TFs whose entire DBD family was excluded from training.
+  \item TF-level cross-validation. Five-fold cross-validation designed to evaluate generalization under two conditions: (i) held-out TFs with related family members represented during training and (ii) held-out TFs whose entire DBD family was excluded from training. All five folds were trained, but held-out evaluation was completed for two of them, and the cross-validation results reported here come from those two folds.
 \end{itemize}
 
 \emph{Biological relevance of protein conditioning.}
@@ -232,7 +232,7 @@ Architecture comparisons showed that both the protein input and how it entered t
 \subsection{The Correct Protein Input Matters for Unseen TFs}
 \label{ssec:unseen}
 
-We next asked whether BindTrack could use protein information for TFs excluded from training. The cross-validation runs used a refined hybrid with DBD-cropped protein inputs. This variant also used a wider DNA encoder and residue dropout. For each test TF, we kept the model, DNA regions, and control tracks fixed and replaced its protein input with the most similar training protein. The score with the correct input minus the score with the replacement measures how much the correct protein helps.
+We next asked whether BindTrack could use protein information for TFs excluded from training. The cross-validation runs, across the two evaluated folds, used a refined hybrid with DBD-cropped protein inputs. This variant also used a wider DNA encoder and residue dropout. For each test TF, we kept the model, DNA regions, and control tracks fixed and replaced its protein input with the most similar training protein. The score with the correct input minus the score with the replacement measures how much the correct protein helps.
 
 Across 54 held-out TFs from families absent from training, the correct protein improved auPRC by a median of 0.028 (95\% confidence interval: 0.010--0.033; $p < 0.001$). Count and profile correlations improved by 0.092 and 0.052, respectively. Across 46 held-out TFs whose families were represented during training, the auPRC gain was 0.003 and was not statistically clear ($p = 0.93$), although count and profile correlations still improved (\cref{fig:substitution}).
 
