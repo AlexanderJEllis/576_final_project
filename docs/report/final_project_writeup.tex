@@ -108,9 +108,7 @@ Held-out TFs were split by DBD family such that eight held-out families have no 
 \subsection{Dataset Modifications and Augmentations}
 \label{ssec:augmentations}
 
-Training and evaluation examples consisted of genomic windows of 2,114 bp. Positive examples were derived from experimentally identified ChIP-seq peaks, while negative examples included GC-matched genomic background regions and binding sites of other TFs.
-
-\emph{Negative sampling.} The initial v2 negative dataset was generated using a standard tiling approach, in which the genome was partitioned into non-overlapping 2,114-bp windows from which GC-matched background regions were sampled. However, matching approximately 223,000 peaks simultaneously exhausted the available background windows in GC-content bins above 0.54. Consequently, the remaining samples were drawn from lower GC-content bins, resulting in a Kolmogorov--Smirnov (KS) statistic of 0.097 between the GC-content distributions of peak and background regions. Because auPRC was calculated by ranking positive examples against these negatives, this imbalance introduced a potential confounding factor whereby the model could partially distinguish binding regions based on GC content rather than TF-specific sequence preferences. To address this limitation, we modified the sampling procedure to generate candidate windows at 529-bp intervals, allowing selected windows to overlap by up to half their length. This modification approximately doubled the availability of high-GC background candidates and reduced the KS statistic from 0.097 to 0.0076. The corrected dataset (v2b) was used for all cross-validation experiments.
+\emph{Negative sampling.} Training and evaluation examples consisted of genomic windows of 2,114 bp, with positive examples derived from experimentally identified ChIP-seq peaks and negative examples drawn from GC-matched genomic background regions and the binding sites of other TFs. The initial v2 negative dataset was generated using a standard tiling approach, in which the genome was partitioned into non-overlapping 2,114-bp windows from which GC-matched background regions were sampled. However, matching approximately 223,000 peaks simultaneously exhausted the available background windows in GC-content bins above 0.54. Consequently, the remaining samples were drawn from lower GC-content bins, resulting in a Kolmogorov--Smirnov (KS) statistic of 0.097 between the GC-content distributions of peak and background regions. Because auPRC was calculated by ranking positive examples against these negatives, this imbalance introduced a potential confounding factor whereby the model could partially distinguish binding regions based on GC content rather than TF-specific sequence preferences. To address this limitation, we modified the sampling procedure to generate candidate windows at 529-bp intervals, allowing selected windows to overlap by up to half their length. This modification approximately doubled the availability of high-GC background candidates and reduced the KS statistic from 0.097 to 0.0076. The corrected dataset (v2b) was used for all cross-validation experiments.
 
 \emph{Data augmentation.} To improve model robustness to positional and orientation-dependent variations, peak-centered examples were subjected to uniform random positional jitter of up to $\pm$128 bp. Additionally, reverse-complement augmentation was applied to each example with a probability of 0.5. The corresponding transformations were applied consistently to the one-hot encoded DNA sequences, control tracks, and strand-specific signal profiles, accounting for both positional reversal and strand exchange.
 
@@ -135,7 +133,7 @@ Training and evaluation examples consisted of genomic windows of 2,114 bp. Posit
 
 BindTrack extends the BPNet architecture implemented in bpnet-lite by incorporating protein sequence information into the DNA representation through intermediate fusion blocks (\cref{fig:model}).
 
-The DNA encoder consists of eight dilated residual convolutional layers that process a one-hot encoded genomic sequence of 2,114 bp. The model contains two prediction heads: a profile head that predicts a strand-specific, base-resolution binding profile across a 1,000-bp output window, and a count head that predicts the total binding signal. The architecture was optimized using a multinomial profile loss and a mean squared error loss on log-transformed read counts.
+The DNA encoder consists of eight dilated residual convolutional layers that process a one-hot encoded genomic sequence of 2,114 bp. The model contains two prediction heads: a profile head that predicts a strand-specific, base-resolution binding profile across a 1,000-bp output window, and a count head that predicts the total binding signal.
 
 Precomputed ESM-DBP residue embeddings were incorporated between dilated convolutional layers using four conditioning strategies:
 
@@ -162,26 +160,45 @@ All model comparisons were performed using paired evaluations, in which each TF 
 \subsection{Experiments Performed}
 \label{ssec:performed}
 
-Experiments were designed to investigate three aspects of BindTrack: (1) the effectiveness of different protein conditioning architectures and their predictive performance relative to TF-specific models, (2) the ability to generalize to previously unseen TFs and DBD families, and (3) sensitivity to biologically relevant protein sequence features.
+Experiments were conducted to assess BindTrack's predictive performance, generalizability, and sensitivity to biologically relevant protein sequence features.
 
-\emph{Predictive performance and architecture optimization.}
-\begin{itemize}
-  \item v1 architecture pilot (49 TFs). Evaluation of FiLM, cross-attention at different insertion depths, and a protein-agnostic baseline.
-  \item v2 fusion ablation (223 TFs). Comparison of eight protein conditioning architectures (\cref{tab:ablation}), using early stopping based on validation loss.
-  \item TF-specific reference models. Training of 166 independent bpnet-lite models, one for each training TF, to benchmark BindTrack against specialized TF-specific models.
-\end{itemize}
+\emph{Predictive performance and architecture optimization.} A v1 architecture
+pilot on 49 TFs evaluated FiLM, cross-attention at different insertion depths,
+and a protein-agnostic baseline. A v2 fusion ablation on 223 TFs then compared
+eight protein conditioning architectures (\cref{tab:ablation}) with early
+stopping on validation loss. To benchmark BindTrack against specialized models,
+we also trained 166 independent bpnet-lite models, one per training TF.
 
-\emph{Protein conditioning and generalizability.}
-\begin{itemize}
-  \item Protein substitution controls. Evaluation of predictions using the correct, nearest-relative, and randomly selected TF protein representations across trained models.
-  \item TF-level cross-validation. Five-fold cross-validation designed to evaluate generalization under two conditions: (i) held-out TFs with related family members represented during training and (ii) held-out TFs whose entire DBD family was excluded from training. All five folds were trained, but held-out evaluation was completed for two of them, and the cross-validation results reported here come from those two folds.
-\end{itemize}
+\emph{Protein conditioning and generalizability.} Protein substitution controls
+evaluated predictions using the correct, nearest-relative, and randomly selected
+TF protein representations across trained models. TF-level five-fold
+cross-validation evaluated generalization under two conditions: (i) held-out TFs
+with related family members represented during training and (ii) held-out TFs
+whose entire DBD family was excluded from training. All five folds were trained,
+but held-out evaluation was completed for two of them, and the cross-validation
+results reported here come from those two folds.
 
-\emph{Biological relevance of protein conditioning.}
-\begin{itemize}
-  \item DBD-swapping experiments. Evaluation of in silico chimeric proteins to determine whether reciprocal DBD substitutions shifted predicted binding profiles toward those of the donor TF.
-  \item Attention analysis. Quantification of attention mass assigned to annotated DBD residues in full-length and DBD-cropped protein representations.
-\end{itemize}
+\emph{Biological relevance of protein conditioning.} DBD-swapping experiments
+evaluated in silico chimeric proteins to determine whether reciprocal DBD
+substitutions shifted predicted binding profiles toward those of the donor TF.
+An attention analysis quantified the attention mass assigned to annotated DBD
+residues in full-length and DBD-cropped protein representations.
+
+\subsection{Unsuccessful Experiments and Computational Challenges}
+\label{ssec:negative}
+
+In the v1 architecture pilot, varying cross-attention placement, increasing
+attention dimensionality, and widening the convolutional encoder did not
+substantially improve performance. Full-length protein conditioning also
+provided limited generalization benefits over nearest-relative substitution,
+motivating DBD cropping.
+
+Increasing memory allocation reduced training time from 139 to approximately 7
+minutes per epoch. However, GPU compatibility and cluster wall-clock limits
+constrained experimentation, with two training runs terminating before
+convergence. A planned DBD mutation-based augmentation experiment was not
+completed, and DBD cropping and domain-swapping experiments were prioritized
+instead.
 
 
 \section{Results}
