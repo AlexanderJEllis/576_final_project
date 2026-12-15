@@ -36,7 +36,7 @@
 \newcommand{\RR}{\mathbb{R}}
 
 % Title
-\title{BindTrack: Predicting ChIP-seq binding profile from protein and DNA sequences}
+\title{BindTrack: Predicting ChIP-seq binding profiles from protein and DNA sequences}
 
 % Authors:
 % Use \addauthor{Name}{affiliation ids}; affiliation ids must match those used in \addaffiliation.
@@ -86,7 +86,7 @@ Recent advances in deep learning have demonstrated the feasibility of predicting
 
 To address this gap, we developed BindTrack, a protein-conditioned deep learning model that predicts quantitative ChIP-seq binding profiles from genomic DNA and TF amino acid sequences. BindTrack extends the BPNet architecture by incorporating precomputed protein embeddings from ESM-DBP, a protein language model adapted to DNA-binding proteins \cite{zeng2024}, through a hybrid feature-wise linear modulation (FiLM) and cross-attention mechanism. This architecture enables a single model to learn TF-dependent binding preferences across diverse proteins.
 
-To train and evaluate BindTrack, we constructed a dataset pairing experimentally measured ChIP-seq data obtained from the Encyclopedia of DNA Elements (ENCODE) with corresponding TF amino acid sequences retrieved from UniProt. Using data spanning 166 training TFs, we evaluated BindTrack's predictive performance against independently trained TF-specific models, its generalization to unseen TF families, and its sensitivity to DNA-binding domain substitutions.
+To train and evaluate BindTrack, we constructed a dataset pairing experimentally measured ChIP-seq data obtained from the Encyclopedia of DNA Elements (ENCODE) \cite{encode2012,sloan2016} with corresponding TF amino acid sequences retrieved from UniProt \cite{uniprot2025}. Using data spanning 166 training TFs, we evaluated BindTrack's predictive performance against independently trained TF-specific models, its generalization to unseen TF families, and its sensitivity to DNA-binding domain substitutions.
 
 By integrating protein sequence information with quantitative binding profile prediction, BindTrack offers a potential framework for characterizing experimentally unassayed TFs, including synthetic and \emph{de novo} designed proteins. Such capabilities could accelerate the characterization of gene regulatory networks and facilitate the engineering of TFs with desired binding specificities.
 
@@ -97,11 +97,11 @@ By integrating protein sequence information with quantitative binding profile pr
 \subsection{Dataset Construction}
 \label{ssec:dataset}
 
-All of the ChIP-seq experimental data used here were obtained from the Encyclopedia of DNA Elements (ENCODE) project and restricted to the human K562 cell line to minimize variability associated with cell-type-specific binding. We built two successive datasets. The pilot set (v1) consisted of 49 ChIP-seq experiments, manually selected to represent eight DNA-binding domain (DBD) families. The full set (v2) was constructed by applying quality filters to all available K562 TF ChIP-seq experiments based on the following inclusion criteria: (1) absence of ERROR or NOT\_COMPLIANT ENCODE audit flags and borderline replicate-concordance warnings, (2) availability of at least two biological replicates, (3) availability of an associated control experiment with filtered alignments, (4) a minimum of 2,000 irreproducible discovery rate (IDR) thresholded peaks across chromosomes 1--22 and X, and (5) classification of the target protein as a transcription factor in the Human TFs database \cite{lambert2018}. When multiple experiments were available for a single TF, those using endogenous antibodies and greater sequencing depths were preferentially selected. This construction resulted in 223 TFs, of which 166 were used for training and 57 were held out.
+All of the ChIP-seq experimental data used here were obtained from the Encyclopedia of DNA Elements (ENCODE) project \cite{encode2012,sloan2016} and restricted to the human K562 cell line to minimize variability associated with cell-type-specific binding. We built two successive datasets. The pilot set (v1) consisted of 49 ChIP-seq experiments, manually selected to represent eight DNA-binding domain (DBD) families. The full set (v2) was constructed by applying quality filters to all available K562 TF ChIP-seq experiments based on the following inclusion criteria: (1) absence of ERROR or NOT\_COMPLIANT ENCODE audit flags and borderline replicate-concordance warnings, (2) availability of at least two biological replicates, (3) availability of an associated control experiment with filtered alignments, (4) a minimum of 2,000 irreproducible discovery rate (IDR) thresholded peaks across chromosomes 1--22 and X, and (5) classification of the target protein as a transcription factor in the Human TFs database \cite{lambert2018}. When multiple experiments were available for a single TF, those using endogenous antibodies and greater sequencing depths were preferentially selected. This construction resulted in 223 TFs, of which 166 were used for training and 57 were held out.
 
 ChIP-seq signal profiles were generated by counting the 5' ends of filtered sequencing reads at each genomic position, separately for each DNA strand. Raw read counts were used rather than normalized enrichment signals to allow the model to learn both the spatial distribution and total magnitude of the ChIP-seq signal.
 
-Corresponding TF amino acid sequences were the Swiss-Prot canonical isoforms obtained from UniProt. To verify protein identity, each TF was independently mapped to UniProt using its Ensembl gene ID and gene symbol, with concordant mappings obtained for 222 of the 223 TFs. Sequences with non-standard residues were rejected. Protein sequences were encoded using ESM-DBP, generating 1,280-dimensional embeddings for each amino acid residue.
+Corresponding TF amino acid sequences were the Swiss-Prot canonical isoforms obtained from UniProt \cite{uniprot2025}. To verify protein identity, each TF was independently mapped to UniProt using its Ensembl gene ID and gene symbol, with concordant mappings obtained for 222 of the 223 TFs. Sequences with non-standard residues were rejected. Protein sequences were encoded using ESM-DBP, generating 1,280-dimensional embeddings for each amino acid residue.
 
 Held-out TFs were split by DBD family such that eight held-out families have no training member at all. This enabled evaluation of model generalization under two conditions: (1) previously unseen TFs with related family members represented during training and (2) TFs belonging to entirely unseen DBD families.
 
@@ -303,6 +303,15 @@ S.~Basnet and J.~Cheng, ``Integrating protein and DNA embeddings for improving g
 
 \bibitem{zeng2024}
 W.~Zeng, Y.~Dou, L.~Pan, L.~Xu, and S.~Peng, ``Improving prediction performance of general protein language model by domain-adaptive pretraining on DNA-binding protein,'' \emph{Nature Communications}, vol.~15, art.~7838, 2024.
+
+\bibitem{encode2012}
+The ENCODE Project Consortium, ``An integrated encyclopedia of DNA elements in the human genome,'' \emph{Nature}, vol.~489, no.~7414, pp.~57--74, 2012.
+
+\bibitem{sloan2016}
+C.~A.~Sloan \emph{et al.}, ``ENCODE data at the ENCODE portal,'' \emph{Nucleic Acids Research}, vol.~44, no.~D1, pp.~D726--D732, 2016.
+
+\bibitem{uniprot2025}
+The UniProt Consortium, ``UniProt: the Universal Protein Knowledgebase in 2025,'' \emph{Nucleic Acids Research}, vol.~53, no.~D1, pp.~D609--D617, 2025.
 
 \bibitem{lambert2018}
 S.~A.~Lambert, A.~Jolma, L.~F.~Campitelli, P.~K.~Das, Y.~Yin, M.~Albu, X.~Chen, J.~Taipale, T.~R.~Hughes, and M.~T.~Weirauch, ``The human transcription factors,'' \emph{Cell}, vol.~172, no.~4, pp.~650--665, 2018.
