@@ -38,11 +38,6 @@ is about half a column free there. That is the budget.
 `\section*{Group Members Roles}` is empty. The rubric wants a detailed
 account of what each person contributed.
 
-One sentence in Dataset Construction is garbled and was carried over from the
-Word file rather than guessed at: "Corresponding TF amino acid sequences were
-reviewed Swiss-Prot canonical isoforms obtained from UniProt." Whoever wrote it
-should say what it meant.
-
 ## Figures and the table
 
 Five figures and one table, which clears the rubric's minimum of three, with at
