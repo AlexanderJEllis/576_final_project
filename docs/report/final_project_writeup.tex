@@ -148,28 +148,9 @@ Precomputed ESM-DBP residue embeddings were incorporated between dilated convolu
 
 To reduce computational costs, an additional query-pooling strategy was implemented. DNA queries were averaged across non-overlapping windows of four positions before attention was performed, and the resulting representations were subsequently broadcast to the original sequence resolution.
 
-Varying these four fusion types together with the number and depth of fusion blocks, the trunk width (64 or 128 filters), and the scope of the protein input (full-length or DBD-cropped) gives the eight conditioning designs compared in \cref{sec:results}; \cref{tab:ablation} lists the five that differ only in how the protein enters the trunk.
+Varying these four fusion types together with the number and depth of fusion blocks, the trunk width (64 or 128 filters), and the scope of the protein input (full-length or DBD-cropped) gives the eight conditioning designs compared in \cref{tab:ablation}.
 
 All models were trained with the AdamW optimizer at a learning rate of $10^{-3}$ and a batch size of 64, with gradients clipped to a global norm of 1 and the learning rate halved after five epochs without improvement in validation loss. The training objective combined the multinomial profile loss and a mean squared error loss on log-transformed read counts, the latter weighted by the mean per-strand read count in peaks, following bpnet-lite; this was 124.7 for the v2 training set. Models were trained for a maximum of 80 epochs, with early stopping based on validation loss and a patience of 10 epochs. For models incorporating residue dropout, individual residue embeddings were randomly masked with a probability of 0.1 during training.
-
-% -------------------------------------------------------------------------
-\begin{table}[t]
-\centering
-\caption{Median peak auPRC on held-out chromosomes for the 166 training TFs. Higher scores indicate better binding-site identification. All rows use the same test set; the cross-validation results below use the corrected negative examples.}
-\label{tab:ablation}
-\sisetup{round-mode=places, round-precision=3, table-format=1.3}
-\begin{tabular}{lS}
-    \toprule
-    \textbf{Model} & {\textbf{Median auPRC}} \\
-    \midrule
-    Protein-agnostic baseline (no protein input) & 0.644 \\
-    FiLM                                         & 0.744 \\
-    Cross-attention                              & 0.755 \\
-    Hybrid                                       & 0.769 \\
-    Hybrid with query pooling                    & \bfseries 0.775 \\
-    \bottomrule
-\end{tabular}
-\end{table}
 
 \subsection{Evaluation Protocol}
 \label{ssec:evaluation}
@@ -222,6 +203,31 @@ BindTrack outperformed the TF-specific bpnet-lite models for 119 of 166 TFs, wit
 \end{figure}
 
 Architecture comparisons showed that both the protein input and how it entered the model mattered (\cref{tab:ablation}). The hybrid with query pooling had the highest median auPRC. Replacing the correct protein input with a random protein reduced much of the improvement, supporting a contribution from protein information.
+
+% -------------------------------------------------------------------------
+\begin{table}[t]
+\centering
+\caption{Median peak auPRC on held-out chromosomes for the 166 training TFs, for all eight conditioning designs and the TF-specific reference. Higher scores indicate better binding-site identification. Rows vary the fusion type, the trunk width, and whether the protein input is full-length or cropped to its DNA-binding domain. All rows use the same test set; the cross-validation results below use the corrected negative examples.}
+\label{tab:ablation}
+\sisetup{reset-text-series=false, text-series-to-math=true, mode=text,
+    round-mode=places, round-precision=3, table-format=1.3}
+\begin{tabular}{lS}
+    \toprule
+    \textbf{Model} & {\textbf{Median auPRC}} \\
+    \midrule
+    Protein-agnostic baseline            & 0.644 \\
+    FiLM                                 & 0.744 \\
+    FiLM, 128 filters                    & 0.750 \\
+    FiLM, DBD-cropped                    & 0.765 \\
+    Cross-attention                      & 0.755 \\
+    Hybrid                               & 0.769 \\
+    Hybrid, pooled queries               & \bfseries 0.775 \\
+    Hybrid, pooled queries, DBD-cropped  & 0.772 \\
+    \midrule
+    TF-specific reference models         & 0.772 \\
+    \bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{The Correct Protein Input Matters for Unseen TFs}
 \label{ssec:unseen}
